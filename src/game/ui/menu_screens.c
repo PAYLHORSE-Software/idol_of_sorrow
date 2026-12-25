@@ -3579,7 +3579,7 @@ static void Menu_UpdateEquip(void) {
         
     if (EQUIP_LIST->group == MENU_ITEM_GROUP_SPELL) {
         
-        equip_item_model_angle = PI;
+        equip_item_model_angle = 0;
         grab_preview = FALSE;
         
     } else {
@@ -3939,8 +3939,10 @@ static void Menu_UpdateEquip(void) {
     sceVu0TransMatrix(item_matrix, item_matrix, model_pos);
     
     fix_herbal_liquid = (CURRENT_ITEM->item_number == ITEM_HERBAL_LIQUID);
+    fix_equip_spell = (CURRENT_ITEM->group == MENU_ITEM_GROUP_SPELL);
     DRAW_ITEM_MODEL(item_matrix);
     fix_herbal_liquid = false;
+    fix_equip_spell = false;
         
     sceVu0ViewScreenMatrix(menu_view_screen_matrix, 512.0f, 1.0f, 1.0f, 2048.0f, 2048.0f, 0.0f, 16777215.0f, 1.0f, 65536.0f);
     
@@ -4091,6 +4093,10 @@ pool_slots[15].part = NULL;
                 PoolSlot_ClearParts();
                 
                 // @sorrow: TEXFLUSH
+                for (i = 0; i < menu_file_block_count; i++) {
+                    LoadedBlockRef* block = &menu_file_blocks[i];
+                    MenuTexture_Upload(block->data, block);
+                }
                 MenuDraw_SetGsRegister(0x3F, 0);
                 
                 panel_text_color.alpha = 0;

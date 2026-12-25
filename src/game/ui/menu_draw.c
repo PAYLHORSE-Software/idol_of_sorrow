@@ -2611,6 +2611,7 @@ void PoolPart_Draw(PoolPart *part, s32 parent, u8 alpha) {
                 for (light = 0; light < 3; light++) {
                     lighting += intensity[light] * menu_model_light_colors[light * 4 + channel];
                 }
+                if (fix_equip_spell) lighting = 1;
                 scratch->cursor[4 + channel] = (u32)(color[channel] * MenuLight_Clamp(lighting));
             }
             scratch->cursor[7] = ((u32)color[3] * alpha) >> 7;

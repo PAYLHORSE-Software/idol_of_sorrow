@@ -30,7 +30,7 @@ Feature-specific usage instructions are in the [CHANGELOG](CHANGELOG.md).
 
 <h2><img src="res/glove.png" width=64px align="middle"> BUILDING</h2>
 
-Requires [ee-gcc 2.9-ee-991111-01](https://github.com/GirianSeed/ee-gcc/releases/tag/src-2.9-ee-991111-01).
+Requires [ee-gcc 2.9-ee-991111-01](https://github.com/GirianSeed/ee-gcc/releases/tag/src-2.9-ee-991111-01)
 
 Be warned that it's dated and a bit of a PITA to build correctly. This provides you with `ee-gcc`, `ee-as` and `ee-ld`.
 
@@ -51,6 +51,10 @@ the latter being what ships with the patcher. The former can be used with the (v
 <h2>CREDITS</h2>
 
 **Voicedrew11** for the original decompilation.
+
+**TheStolenBattenberg** for [ToolsForKFIV](https://github.com/TheStolenBattenberg/ToolsForKFIV)
+
+**VHANTOMI** for [ps2-tim2-tool](https://github.com/PS2HomeDeveloper/ps2-tim2-tool)
 
 **ps2dev** for their open-source IOP modules.
 
