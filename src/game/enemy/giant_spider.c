@@ -1,0 +1,373 @@
+/* GiantSpider: the behaviour of entity type 4 (EntityParams.entity_type, the index into entity_type_handlers): its set-up
+   function, which the table names, and the handlers it installs. Used by: Giant Spider. The game names no
+   monsters; these names are from https://www.cleanhit.wiki/KF4:Creatures, matched to the chr.prm records by
+   hit points and experience, with resistances and drops where two monsters share those. */
+#include "entity/entity.h"
+#include "common.h"
+#include "enemy/enemy.h"
+#include "entity/entity_ai_handlers.h"
+#include "entity/entity_events.h"
+#include "entity/entity_math.h"
+#include "math/vu0.h"
+#include "player/player.h"
+#include <stdlib.h>
+#include "entity/entity_ai.h"
+#include "entity/entity_ai_choice.h"
+#include "model/motion.h"
+
+static void GiantSpider_Animate(Entity *entity);
+static void GiantSpider_OnHit(Entity *entity);
+static void GiantSpider_Think(Entity *entity, s32 run_now);
+static void GiantSpider_ThinkTurnToPlayer(Entity *entity, s32 run_now);
+static void GiantSpider_ThinkCombat(Entity *entity, s32 run_now);
+static void GiantSpider_Move(Entity *entity);
+static void GiantSpider_PlayTurnAnim6Or11(Entity *entity);
+static void GiantSpider_PlayTurnAnim7Or12(Entity *entity);
+static void GiantSpider_RangedAttack(Entity *entity);
+
+/* Set-up of a type 4 entity: clears its work area and installs the type's handlers. */
+void GiantSpider_Init(Entity *entity) {
+    EntityAiState *ai_state = &entity->ai_state;
+    u8 *choice_weights = entity->choice_weights;
+    u8 *attack_weights = entity->attack_weights;
+    char *unk138 = entity->model->look_at_part;
+    s32 i;
+
+    // match: in the three loops the pointer has to be formed inside the loop
+    for (i = ENTITY_WORK_AREA_SIZE - 1; i != -1; i--) {
+        u8 *dest = ENTITY_WORK_BYTES(entity);
+
+        dest[i] = 0;
+    }
+    EntityAi_SetUpdate(entity, entity_type_handlers[entity->params->entity_type][1]);
+    ai_state->think = GiantSpider_Think;
+    ai_state->animate = GiantSpider_Animate;
+    ai_state->on_hit = GiantSpider_OnHit;
+    ai_state->move = GiantSpider_Move;
+    ai_state->dormant = EntityAi_Dormant;
+    ai_state->death = EntityAi_Death;
+    for (i = 4 - 1; i != -1; i--) {
+        entity->choice_weights[i] = 0x80;
+    }
+    for (i = 6 - 1; i != -1; i--) {
+        entity->attack_weights[i] = 0x80;
+    }
+    ENTITY_UNK5C(entity)->as_s32 = 0;
+    if (entity->spawn_info->spawn_flags & (0x8000L << 43)) {
+        EntityAi_StartAction(entity, ai_state->dormant, 1);
+    } else {
+        EntityAi_StartAction(entity, ai_state->move, 0);
+    }
+    ENTITY_FLAG_BITS(entity)->no_floor_lift = TRUE;
+    if (unk138 != NULL) {
+        Vector_Copy(ai_state->look_part_angles, unk138 + 0x50);
+    }
+    ai_state->pose_blend_weight = 0.5f;
+    entity->model_alpha = (entity->params->flags & ENTITY_PARAMS_FLAG_HALF_MODEL_ALPHA) ? 0x40 : 0x80;
+    entity->model->alpha = entity->model_alpha;
+    Motion_ClearPartSlots(entity->model);
+    Motion_StepModel(ENTITY_MODEL(entity), 0, 0);
+}
+
+/* The animate handler: as EntityAi_Animate, but in place of the head turn it turns the part
+   EntityModel.look_at_part itself: towards Entity.heading_to_player, at most 30 degrees to either side, eased in work
+   float look_part_angles[1]; in animations 14 to 16 it takes the part's own angle instead. */
+static void GiantSpider_Animate(Entity *entity) {
+    u32 blend_frames; // match: converted to float as unsigned
+    EntityAiState *ai_state;
+    EntityModelPart80 *part;
+    f32 angle;
+
+    ai_state = &entity->ai_state;
+    part = entity->model->look_at_part;
+    if (ENTITY_FLAG_BITS(entity)->animates) {
+        blend_frames = entity->model->level_tables->blend_left;
+        if (blend_frames != 0) {
+            ENTITY_FLAG_BITS(entity)->motion_ended = Motion_BlendToPose(ENTITY_MODEL(entity), (entity->busy_flags & ENTITY_BUSY_REACTION_LIGHT) ? ai_state->pose_blend_weight : 1.0f / (f32)blend_frames);
+        } else {
+            ENTITY_FLAG_BITS(entity)->motion_ended = Motion_Step(entity, ENTITY_FLAG_BITS(entity)->motion_step_mode);
+        }
+        if (part != NULL) {
+            if ((u8)(entity->animation_index - 0xE) < 3) {
+                ai_state->look_part_angles[1] = -part->part_angles[1];
+            } else {
+                angle = EntityMath_AngleDifference(entity->model->rotation[1], entity->heading_to_player);
+                if (angle < -DEG_TO_RAD(30)) {
+                    angle = -DEG_TO_RAD(30);
+                }
+                if (DEG_TO_RAD(30) < angle) {
+                    angle = DEG_TO_RAD(30);
+                }
+                EntityMath_EaseAngleToward(&ai_state->look_part_angles[1], angle, 10.0f);
+                part->part_angles[1] = -ai_state->look_part_angles[1];
+            }
+        }
+    }
+}
+
+/* The on_hit handler: every hit starts EntityAi_ReactionHeavy, whatever its strength; sets
+   step_index. */
+static void GiantSpider_OnHit(Entity *entity) {
+    EntityAiState *ai_state = &entity->ai_state;
+
+    EntityAi_LowerWeightsAfterHit(entity);
+    entity->flags &= ~ENTITY_FLAG_LOOK_AT_TARGET;
+    EntityAi_SetReaction(entity, EntityAi_ReactionHeavy, 0);
+    EntityAi_SetState(entity, 2);
+    ai_state->step_index = 1;
+}
+
+/* The think handler: as EntityAi_Think without EntityAi_CheckFarFromSpawn and the return to the spawn point,
+   flag bit 9 kept set, with GiantSpider_ThinkCombat for state 2 and GiantSpider_ThinkTurnToPlayer for the other
+   states. */
+static void GiantSpider_Think(Entity *entity, s32 run_now) {
+    if (frame_counter % 10U == entity->spawn_index % 10U) {
+        EntityAi_SensePlayer(entity, 0);
+    }
+    if (entity->busy_flags != 0) {
+        return;
+    }
+    entity->flags |= ENTITY_FLAG_LOOK_AT_TARGET;
+    EntityAi_StepState(entity);
+    switch (entity->state) {
+    case ENTITY_STATE_UNAWARE:
+    case ENTITY_STATE_SEARCHING:
+        break;
+    case ENTITY_STATE_NOTICED:
+        GiantSpider_ThinkCombat(entity, run_now);
+        return;
+    }
+    GiantSpider_ThinkTurnToPlayer(entity, run_now);
+}
+
+/* The think function of every state but 2 (GiantSpider_Think calls it): turns the entity to
+   Entity.heading_to_player, the bearing the shared code turns to when it turns to the player. When heading_to_player is
+   more than 25 degrees off the heading it starts GiantSpider_PlayTurnAnim7Or12 (positive side) or
+   GiantSpider_PlayTurnAnim6Or11; else it starts the move action with no command. */
+static void GiantSpider_ThinkTurnToPlayer(Entity *entity, s32 run_now) {
+    EntityAiState *ai_state = &entity->ai_state;
+    f32 angle;
+
+    ENTITY_FLAG_BITS(entity)->motion_step_mode = MOTION_STEP_MOVE;
+    angle = EntityMath_AngleDifference(entity->model->rotation[1], entity->heading_to_player);
+    if (ABS(angle) > DEG_TO_RAD(25)) {
+        if (angle >= 0.0f) {
+            EntityAi_StartAction(entity, GiantSpider_PlayTurnAnim7Or12, run_now);
+        } else {
+            EntityAi_StartAction(entity, GiantSpider_PlayTurnAnim6Or11, run_now);
+        }
+    } else {
+        EntityAi_StartAction(entity, ai_state->move, run_now);
+    }
+}
+
+/* The think function of state 2: guards the player's swing and picks among attacking, closing in
+   and waiting as EntityAi_ThinkCombat does; it has no dodge, and its ranged attack is
+   GiantSpider_RangedAttack. It gives no command: where that one closes in, this one starts
+   GiantSpider_PlayTurnAnim7Or12 or GiantSpider_PlayTurnAnim6Or11 (by the side) when Entity.heading_to_player is more than
+   25 degrees off the heading. An attack clears ai_state.step_index. */
+static void GiantSpider_ThinkCombat(Entity *entity, s32 run_now) {
+    EntityAiState *ai_state = &entity->ai_state;
+    s32 side;
+    f32 angle;
+
+    ENTITY_FLAG_BITS(entity)->motion_step_mode = MOTION_STEP_MOVE;
+    if (EntityAi_ShouldGuard(entity, 300.0f, DEG_TO_RAD(30))) {
+        EntityAi_StartAction(entity, EntityAi_Guard, 1);
+        return;
+    }
+    side = EntityAi_PickCombatChoice(entity, 0);
+    if (entity->action_timer == 0 || side == 0) {
+        entity->prev_combat_choice = entity->combat_choice;
+        entity->combat_choice = side;
+        if (entity->combat_choice != entity->prev_combat_choice) {
+            entity->choice_change_frame = frame_counter;
+        }
+        EntityAi_LowerChoiceWeight(entity, side);
+        switch (entity->combat_choice) {
+        case COMBAT_CHOICE_ATTACK:
+            if (EntityAi_PickAttack(entity)) {
+                EntityAi_StartAction(entity, GiantSpider_RangedAttack, run_now);
+            } else {
+                EntityAi_StartAction(entity, EntityAi_MeleeAttack, run_now);
+            }
+            ai_state->step_index = 0;
+            return;
+        case COMBAT_CHOICE_CLOSE_IN:
+            angle = EntityMath_AngleDifference(entity->model->rotation[1], entity->heading_to_player);
+            if (ABS(angle) > DEG_TO_RAD(25)) {
+                if (angle >= 0.0f) {
+                    EntityAi_StartAction(entity, GiantSpider_PlayTurnAnim7Or12, run_now);
+                    return;
+                }
+                EntityAi_StartAction(entity, GiantSpider_PlayTurnAnim6Or11, run_now);
+                return;
+            }
+            ai_state->step_index = 0;
+            ai_state->move_choice = MOVE_CHOICE_NONE;
+            break;
+        case COMBAT_CHOICE_WAIT:
+            entity->action_timer = rand() % 30 + 30;
+            ai_state->move_choice = MOVE_CHOICE_NONE;
+            break;
+        default:
+            ai_state->move_choice = MOVE_CHOICE_NONE;
+            break;
+        }
+    }
+    EntityAi_StartAction(entity, ai_state->move, run_now);
+}
+
+/* The move handler: only picks the animation: 12 or 11 for command bit 0x100 or 0x200, 7 or 6 when
+   bit 0x400 is set as well, else 0. */
+static void GiantSpider_Move(Entity *entity) {
+    u16 command;
+
+    command = entity->move_command;
+    if (command & MOVE_COMMAND_TURN_LEFT) {
+        if (command & MOVE_COMMAND_TURN_FAST) {
+            Motion_Start(entity, 7, 0, entity->params->motion_blend_frames >> 1, 0);
+            return;
+        }
+        Motion_Start(entity, 0xC, 0, entity->params->motion_blend_frames, 0);
+        return;
+    }
+    if (command & MOVE_COMMAND_TURN_RIGHT) {
+        if (command & MOVE_COMMAND_TURN_FAST) {
+            Motion_Start(entity, 6, 0, entity->params->motion_blend_frames >> 1, 0);
+            return;
+        }
+        Motion_Start(entity, 0xB, 0, entity->params->motion_blend_frames, 0);
+        return;
+    }
+    Motion_Start(entity, 0, 0, entity->params->motion_blend_frames, 0);
+}
+
+/* An action (busy bit 0x1000), which GiantSpider_ThinkCombat and GiantSpider_ThinkTurnToPlayer start when
+   Entity.heading_to_player is more than 25 degrees off the heading on the negative side: plays animation 6 when
+   ai_state.step_index is set (GiantSpider_OnHit sets it), else animation 11, to its end, with flag bits
+   11 to 13 at 3. */
+static void GiantSpider_PlayTurnAnim6Or11(Entity *entity) {
+    EntityAiState *ai_state = &entity->ai_state;
+
+    entity->busy_flags |= ENTITY_BUSY_1000;
+    switch (entity->action_step) {
+    case ACTION_STEP_START:
+        if (ai_state->step_index != 0) {
+            Motion_Start(entity, 6, 0, entity->params->motion_blend_frames >> 1, 1);
+        } else {
+            Motion_Start(entity, 0xB, 0, entity->params->motion_blend_frames, 1);
+        }
+        ENTITY_FLAG_BITS(entity)->motion_step_mode = MOTION_STEP_TURN;
+        ENTITY_UNK5C(entity)->as_s32 = 0;
+        entity->action_step++;
+        break;
+    case ACTION_STEP_BLEND_IN:
+        if (entity->model->level_tables->blend_left == 0) {
+            entity->action_step++;
+        }
+        break;
+    case ACTION_STEP_PLAY:
+        if (ENTITY_FLAG_BITS(entity)->motion_ended) {
+            entity->busy_flags = 0;
+            entity->move_command = 0;
+            entity->action_timer = 0;
+            if (ENTITY_FLAG_BITS(entity)->own_think) {
+                ai_state->think(entity, 1);
+            } else {
+                EntityAi_StartAction(entity, ai_state->move, 1);
+            }
+        }
+        break;
+    }
+}
+
+/* An action (busy bit 0x2000), the same as GiantSpider_PlayTurnAnim6Or11 for the positive side: plays
+   animation 7 when ai_state.step_index is set, else animation 12, to its end. */
+static void GiantSpider_PlayTurnAnim7Or12(Entity *entity) {
+    EntityAiState *ai_state = &entity->ai_state;
+
+    entity->busy_flags |= ENTITY_BUSY_2000;
+    switch (entity->action_step) {
+    case ACTION_STEP_START:
+        if (ai_state->step_index != 0) {
+            Motion_Start(entity, 7, 0, entity->params->motion_blend_frames >> 1, 1);
+        } else {
+            Motion_Start(entity, 0xC, 0, entity->params->motion_blend_frames, 1);
+        }
+        ENTITY_FLAG_BITS(entity)->motion_step_mode = MOTION_STEP_TURN;
+        ENTITY_UNK5C(entity)->as_s32 = 0;
+        entity->action_step++;
+        break;
+    case ACTION_STEP_BLEND_IN:
+        if (entity->model->level_tables->blend_left == 0) {
+            entity->action_step++;
+        }
+        break;
+    case ACTION_STEP_PLAY:
+        if (ENTITY_FLAG_BITS(entity)->motion_ended) {
+            entity->busy_flags = 0;
+            entity->move_command = 0;
+            entity->action_timer = 0;
+            if (ENTITY_FLAG_BITS(entity)->own_think) {
+                ai_state->think(entity, 1);
+            } else {
+                EntityAi_StartAction(entity, ai_state->move, 1);
+            }
+        }
+        break;
+    }
+}
+
+/* The ranged attack (busy bit 1): as EntityAi_RangedAttack, the shots turned towards a point 160
+   below the player by at most 15 degrees (EntityShot_LaunchAimed). */
+static void GiantSpider_RangedAttack(Entity *entity) {
+    EntityAiState *ai_state = &entity->ai_state;
+    s32 kind = ENTITY_FLAG_BITS(entity)->attack_index;
+    EntityParamsUnk3D8 *unk3D8 = ENTITY_PARAMS_UNK3D8(entity->params, kind);
+    f32 direction[4];
+    s32 elapsed;
+
+    entity->busy_flags |= ENTITY_BUSY_ATTACK;
+    switch (entity->action_step) {
+    case ACTION_STEP_START:
+        Motion_Start(entity, kind + ENTITY_MOTION_RANGED_ATTACK, 0, entity->params->motion_blend_frames >> 1, 1);
+        entity->flags &= ~ENTITY_FLAG_MOTION_STEP_MODE_MASK;
+        entity->action_step++;
+    case ACTION_STEP_BLEND_IN:
+        if (entity->model->level_tables->blend_left == 0) {
+            entity->action_step++;
+        }
+        if (unk3D8->turn_frames != 0) {
+            EntityAi_TurnToHeading(entity, &ai_state->turn_rate, entity->heading_to_player);
+        }
+        break;
+    case ACTION_STEP_PLAY:
+        if (unk3D8->turn_frames >= entity->model->level_tables->frame) {
+            EntityAi_TurnToHeading(entity, &ai_state->turn_rate, entity->heading_to_player);
+        } else {
+            ai_state->turn_rate = 0.0f;
+        }
+        elapsed = (entity->model->level_tables->frame_fixed - entity->params->motion_speeds[entity->animation_index]) >> 8;
+        Vector_Copy(direction, &player_state.position);
+        direction[1] -= 160.0f;
+        EntityShot_LaunchAimed(entity, unk3D8, elapsed, entity->model->level_tables->frame, direction, DEG_TO_RAD(15), DEG_TO_RAD(15));
+        if (entity->model->level_tables->frame > 0 && unk3D8->attack_end_frame >= entity->model->level_tables->frame) {
+            entity->flags |= ENTITY_FLAG_ATTACK_WINDOW;
+        } else {
+            entity->flags &= ~ENTITY_FLAG_ATTACK_WINDOW;
+        }
+        if (ENTITY_FLAG_BITS(entity)->motion_ended) {
+            entity->busy_flags = 0;
+            entity->move_command = 0;
+            entity->action_timer = 0;
+            EntityAi_SetAttackDelay(entity, unk3D8->attack_delay);
+            if (ENTITY_FLAG_BITS(entity)->own_think) {
+                ai_state->think(entity, 1);
+            } else {
+                EntityAi_StartAction(entity, ai_state->move, 1);
+            }
+        }
+        break;
+    }
+}

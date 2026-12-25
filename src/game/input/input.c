@@ -1,0 +1,181 @@
+#include "input/pad.h"
+#include "core/game.h"
+#include "core/file.h"
+#include "input/input.h"
+#include "save/save_state.h"
+#include "ui/menu_screens.h"
+#include "sorrow.h"
+
+/* Opens controller port 0 and clears both pad states. */
+void Input_Init(void) {
+    Pad_Init(0);
+    Pad_OpenPort(0, 0);
+    Pad_Update();
+    memset(&pad_state, 0, 0x10);
+    memset(pad_states, 0, 0x20);        
+    
+    mouse_init();
+}
+
+/* Gives every control its default button (the pad masks forward_button to pause_button). */
+void Input_SetDefaultControls(void) {
+    forward_button = PAD_UP;
+    back_button = PAD_DOWN;
+    turn_right_button = PAD_RIGHT;
+    turn_left_button = PAD_LEFT;
+    step_right_button = PAD_R1;
+    step_left_button = PAD_L1;
+    look_down_button = PAD_L2;
+    look_up_button = PAD_R2;
+    attack_button = PAD_SQUARE;
+    magic_button = PAD_TRIANGLE;
+    action_button = PAD_CROSS;
+    menu_button = PAD_CIRCLE;
+    shortcut_button = PAD_SELECT;
+    pause_button = PAD_START;
+}
+
+/* Once a frame: reads the controller and runs the rumble that Input_StartRumble asked for. */
+void Input_Update(void) {
+    int type = Pad_GetMode(0, 0);
+    int scaled;
+
+    if (type != 1 && type != 0xFF) {
+        Pad_RequestAnalog(0, 0, 3);
+    }
+    Pad_Update();
+    
+    mouse_update();
+    
+    Input_ReadPort(0);
+    pad_state = pad_states[0];
+    if (rumble_option[0] != 0) {
+        if (rumble_active != 0 && rumble_paused == 0) {
+            if (rumble_frames_left != 0) {
+                if (rumble_fades != 0) {
+                    scaled = rumble_strength * rumble_frames_left / rumble_frames;
+                    if (scaled == 0) {
+                        scaled = 1;
+                    }
+                    Pad_SetRumble(0, 0, (u8)scaled);
+                } else {
+                    Pad_SetRumble(0, 0, rumble_strength);
+                }
+                rumble_frames_left--;
+            } else {
+                Pad_SetRumble(0, 0, 0);
+                rumble_active = 0;
+            }
+        }
+    } else if (rumble_active != 0) {
+        Pad_SetRumble(0, 0, 0);
+        rumble_active = 0;
+    }
+}
+
+/* Reads the controller in a port into its PadState; the sticks count as direction buttons unless
+   the matching buttons are held. */
+void Input_ReadPort(int port) {
+    PadState *pad = &pad_states[port];
+    PadReport *report;
+
+    pad->type = Pad_GetMode(port, 0);
+    if (pad->type != 0xFF) {
+        report = Pad_GetReport(port, 0);
+        pad->held = report->held;
+        pad->pressed = report->pressed;
+        if (sorrow_options.classic_analog) {
+            // @sorrow :Bugfix respect modified controller bindings
+            if (pad->type == 1 && ((PadReportAxes *)report)->right_stick != 0) {
+                pad->prev_look_buttons = pad->look_buttons;
+                pad->look_buttons = 0;
+                if (report->right_stick_y < 0x40) {
+                    // pad->look_buttons = PAD_R2;
+                    pad->look_buttons = look_up_button;
+                }
+                if (report->right_stick_y > 0xC0) {
+                    // pad->look_buttons |= PAD_L2;
+                    pad->look_buttons = look_down_button;
+                }
+                // if (!(report->held & (PAD_L2 | PAD_R2))) {
+                if (!(report->held & (look_up_button | look_down_button))) {
+                    pad->held |= pad->look_buttons;
+                    pad->pressed |= pad->look_buttons & ~pad->prev_look_buttons;
+                }
+            } else {
+                pad->look_buttons = 0;
+                pad->prev_look_buttons = 0;
+            }
+            if (pad->type == 1 && ((PadReportAxes *)report)->left_stick != 0) {
+                pad->prev_move_buttons = pad->move_buttons;
+                pad->move_buttons = 0;
+                if (report->left_stick_x < 0x40) {
+                    // pad->move_buttons = PAD_LEFT;
+                    pad->move_buttons = turn_left_button;
+                }
+                if (report->left_stick_x > 0xC0) {
+                    // pad->move_buttons |= PAD_RIGHT;
+                    pad->move_buttons |= turn_right_button;
+                }
+                if (report->left_stick_y < 0x40) {
+                    // pad->move_buttons |= PAD_UP;
+                    pad->move_buttons |= forward_button;
+                }
+                if (report->left_stick_y > 0xC0) {
+                    // pad->move_buttons |= PAD_DOWN;
+                    pad->move_buttons |= back_button;
+                }
+                // if (!(report->held & PAD_DIRECTIONS)) {
+                if (!(report->held & (turn_left_button | turn_right_button |
+                      forward_button | back_button))) {
+                    pad->held |= pad->move_buttons;
+                    pad->pressed |= pad->move_buttons & ~pad->prev_move_buttons;
+                }
+            } else {
+                pad->move_buttons = 0;
+                pad->prev_move_buttons = 0;
+            }
+        }
+    } else {
+        pad->held = 0;
+        pad->pressed = 0;
+        pad->look_buttons = 0;
+        pad->prev_look_buttons = 0;
+        pad->move_buttons = 0;
+        pad->prev_move_buttons = 0;
+    }
+}
+
+/* Stops the rumble at once: an empty request, then a controller update. */
+void Input_StopRumble(void) {
+    Input_StartRumble(0, 0, 0);
+    Input_Update();
+}
+
+/* Requests a controller rumble of strength for duration frames (only when the rumble option is on);
+   a nonzero last argument makes it fade out over the frames. */
+void Input_StartRumble(u8 strength, u8 duration, u8 delay) {
+    if (rumble_option[0] != 0) {
+        rumble_strength = strength;
+        rumble_active = 1;
+        rumble_frames_left = rumble_frames = duration;
+        rumble_fades = delay;
+    }
+}
+
+/* Holds the rumble (the game is paused): the motor stops and the request waits. */
+void Input_PauseRumble(void) {
+    if (rumble_paused == 0) {
+        rumble_paused = 1;
+        Pad_SetRumble(0, 0, 0);
+    }
+}
+
+/* Lets a held rumble go on. */
+void Input_ResumeRumble(void) {
+    rumble_paused = 0;
+}
+
+/* Empty. */
+void Input_StartupHook(void) {
+}
