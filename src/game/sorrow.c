@@ -37,7 +37,9 @@ f32 detail_preview_equip_pos[4] __attribute__((aligned(16))) = { 0.0f, 0.0f, 235
 
 f32 grab_preview_alpha = 0;
 
+// XXX
 bool fix_herbal_liquid = false;
+bool fix_equip_spell = false;
 
 GsPackedWord screen_pos_gpw (s32 x, s32 y) {
     GsPackedWord word;

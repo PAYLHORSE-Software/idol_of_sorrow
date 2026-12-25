@@ -299,6 +299,7 @@ extern f32 grab_preview_equip_pos[4];
 extern f32 detail_preview_equip_pos[4];
 extern f32 grab_preview_alpha;
 extern bool fix_herbal_liquid;
+extern bool fix_equip_spell;
 extern mouse_data mouse_state;
 extern bool sorrow_menu_open;
 extern int sorrow_menu_selected;
