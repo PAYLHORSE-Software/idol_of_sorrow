@@ -90,24 +90,24 @@ Find it on the Debug Menu
 > Toggle:
 > 
 > &emsp;&emsp;&ensp;MapObjects<br>
-> <img src="res/glyph/dpad_up.png" width="20" style="margin-left: 74px; vertical-align: middle;"/><br>
+> &emsp;&emsp;&emsp;&emsp;&ensp;&nbsp;<img src="res/glyph/dpad_up.png" width="20" style="vertical-align: middle;"/><br>
 > Effects
 > <img src="res/glyph/dpad_left.png" width="20" style="vertical-align: middle;"/>
-> <img src="res/glyph/dpad_right.png" width="20" style="margin-left: 23px; vertical-align: middle;"/>
+> &emsp;&nbsp;&nbsp;&nbsp;<img src="res/glyph/dpad_right.png" width="20" style="vertical-align: middle;"/>
 > MapItems<br>
-> <img src="res/glyph/dpad_down.png" width="20" style="margin-left: 74px; vertical-align: middle;"/><br>
+> &emsp;&emsp;&emsp;&emsp;&ensp;&nbsp;<img src="res/glyph/dpad_down.png" width="20" style="vertical-align: middle;"/><br>
 > &emsp;&emsp;&emsp;&ensp;Entities
 > 
 > 
 > With <img src="res/glyph/circle.png" width="20" style="vertical-align: middle;"/> held:
 > 
 > &ensp;&ensp;Texture Mapping (TME)<br>
-> <img src="res/glyph/dpad_up.png" width="20" style="margin-left: 74px; vertical-align: middle;"/><br>
-> &ensp;HUD&nbsp;
+> &emsp;&emsp;&emsp;&emsp;&nbsp;<img src="res/glyph/dpad_up.png" width="20" style="vertical-align: middle;"/><br>
+> HUD&nbsp;
 > <img src="res/glyph/dpad_left.png" width="20" style="vertical-align: middle;"/>
-> <img src="res/glyph/dpad_right.png" width="20" style="margin-left: 23px; vertical-align: middle;"/>
+> &emsp;&nbsp;&nbsp;&nbsp;<img src="res/glyph/dpad_right.png" width="20" style="vertical-align: middle;"/>
 > &ensp;Fog (FGE)<br>
-> <img src="res/glyph/dpad_down.png" width="20" style="margin-left: 74px; vertical-align: middle;"/><br>
+> &emsp;&emsp;&emsp;&emsp;&nbsp;<img src="res/glyph/dpad_down.png" width="20" style="vertical-align: middle;"/><br>
 > &emsp;&emsp;&emsp;Simulation
 > 
 
