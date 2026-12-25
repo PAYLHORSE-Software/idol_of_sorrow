@@ -65,7 +65,7 @@ BSS_OBJECT(bracelet_model_load, 0x28, 16);
 BSS_OBJECT(bracelet_model_name, 0x28, 8); 
 BSS_OBJECT(amulet_model_load, 0x28, 16); 
 BSS_OBJECT(amulet_model_name, 0x78, 8); 
-BSS_OBJECT(worn_model_loader, 0x20, 16); 
+BSS_OBJECT(worn_model_loader, 0x50, 16); 
 BSS_OBJECT(equip_weapon_motions, 0x80, 16); 
 BSS_OBJECT(npc_package_load, 0x50, 16); 
 BSS_OBJECT(key_item_model_loads, 0x3C0, 16); 

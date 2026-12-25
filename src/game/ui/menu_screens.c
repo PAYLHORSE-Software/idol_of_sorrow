@@ -2925,7 +2925,7 @@ static void Menu_UpdateUseItem(HandlerContext *context) {
     s32 text;
     u8 kind;
     u32 full_alpha;
-    u16 grab_preview = menu_buttons & PAD_L2;
+    bool grab_preview = menu_buttons & PAD_L2;
     PadReport *report;
     f32 rot_delta = 0;
     int axis;
@@ -3383,7 +3383,7 @@ static void Menu_UpdateEquip(void) {
     u8 kind;
     s32 filler_first;
     s32 filler_second;
-    u16 grab_preview = (menu_buttons & PAD_L2) && !detail_panel_open;
+    bool grab_preview = (menu_buttons & PAD_L2) && !detail_panel_open;
     PadReport *report = Pad_GetReport(0, 0);
     f32 rot_delta = 0;
     int axis;
@@ -3467,8 +3467,9 @@ static void Menu_UpdateEquip(void) {
     // } else if (menu_buttons & PAD_L1) {
     //     equip_weapon_model_angle -= 0.03f;
     // }
-        
+    
     // @sorrow: move player rotate (L1/R1) on equip screen to RS
+    if (!Menu_IsEquipSlotFilled(index, CURRENT_ITEM->group)) grab_preview = false;
     if (!grab_preview) {
         if (Pad_GetMode(0, 0) == 1) {
             axis = (int)report->right_stick_x - 128;
@@ -3492,11 +3493,9 @@ static void Menu_UpdateEquip(void) {
     // equip_weapon_motion_frame %= equip_weapon_motions[equip_weapon_draw_index]->frame_count;
     
     // @sorrow :Timestep equip player rot
-    if (equip_weapon_motions[equip_weapon_draw_index]->frame_count) {
-        equip_weapon_motion_frame += simul_state.menu_frame_scale;
-        while (equip_weapon_motion_frame >= equip_weapon_motions[equip_weapon_draw_index]->frame_count) {
-            equip_weapon_motion_frame -= equip_weapon_motions[equip_weapon_draw_index]->frame_count;
-        }
+    equip_weapon_motion_frame += simul_state.menu_frame_scale;
+    while (equip_weapon_motion_frame >= equip_weapon_motions[equip_weapon_draw_index]->frame_count) {
+        equip_weapon_motion_frame -= equip_weapon_motions[equip_weapon_draw_index]->frame_count;
     }
     
     // match: a pointer-typed load, as in CURRENT_ITEM
@@ -3577,10 +3576,11 @@ static void Menu_UpdateEquip(void) {
         model_draw_color.alpha = (s32)screen_part_alphas[254];
     }
         
-    if (EQUIP_LIST->group == MENU_ITEM_GROUP_SPELL) {
+    if (CURRENT_ITEM->group == MENU_ITEM_GROUP_SPELL) {
         
         equip_item_model_angle = 0;
-        grab_preview = FALSE;
+        grab_preview = false;
+        fix_equip_spell = true;
         
     } else {
         
@@ -3822,7 +3822,7 @@ static void Menu_UpdateEquip(void) {
         }
         
         // @sorrrow
-        MenuDraw_SetGsRegister(GS_REG_ZBUF_1, 0x0A000118ULL);
+        // MenuDraw_SetGsRegister(GS_REG_ZBUF_1, 0x0A000118ULL);
     }
     MenuText_SetColor(menu_draw_color);
     word.raw = 0x0A0A875084106EF0;
@@ -3939,7 +3939,6 @@ static void Menu_UpdateEquip(void) {
     sceVu0TransMatrix(item_matrix, item_matrix, model_pos);
     
     fix_herbal_liquid = (CURRENT_ITEM->item_number == ITEM_HERBAL_LIQUID);
-    fix_equip_spell = (CURRENT_ITEM->group == MENU_ITEM_GROUP_SPELL);
     DRAW_ITEM_MODEL(item_matrix);
     fix_herbal_liquid = false;
     fix_equip_spell = false;
@@ -4091,14 +4090,6 @@ pool_slots[15].part = NULL;
                 menu_screen_handler = Menu_OpenMain;
                 Menu_ResetLoadBuffers(0);
                 PoolSlot_ClearParts();
-                
-                // @sorrow: TEXFLUSH
-                for (i = 0; i < menu_file_block_count; i++) {
-                    LoadedBlockRef* block = &menu_file_blocks[i];
-                    MenuTexture_Upload(block->data, block);
-                }
-                MenuDraw_SetGsRegister(0x3F, 0);
-                
                 panel_text_color.alpha = 0;
                 panel_text_color.red = panel_text_color.green = panel_text_color.blue = 0x80;
                 equip_state = EQUIP_STATE_FADE_IN;
