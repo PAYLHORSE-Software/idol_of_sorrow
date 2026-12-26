@@ -4,7 +4,7 @@
 
 #load "ps2_iso.jai";
 
-OUTPUT_PATH :: "kfiv_sorrow.iso";
+DEFAULT_OUTPUT :: "kfiv_sorrow.iso";
 
 main :: () {
     
@@ -18,7 +18,7 @@ main :: () {
         if path_extension(it) == "iso" {
             
             basename = path_basename(it);
-            if contains(OUTPUT_PATH, basename) continue;
+            if contains(DEFAULT_OUTPUT, basename) continue;
             
             if iso_file {
                 logn();
@@ -64,9 +64,17 @@ main :: () {
         memcpy(dest, it.src.data, it.src.count);
     }
     
-    success := write_entire_file(OUTPUT_PATH, new_iso.data, new_iso.count);
+    output_path := DEFAULT_OUTPUT;
+    args := get_command_line_arguments();
+    for args {
+        if it == "-output" {
+            output_path = args[it_index+1];
+        }
+    }
+    
+    success := write_entire_file(output_path, new_iso.data, new_iso.count);
     assert(success);
-    msg(.DEFAULT, "OK! wrote \"%\"", OUTPUT_PATH);
+    msg(.DEFAULT, "OK! wrote \"%\"", output_path);
     console_exit();
     logn();
 }

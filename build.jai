@@ -3,19 +3,23 @@
 Commandline_Args :: struct {
     build_kfiv: bool; 
     build_patcher: bool;
+    no_gcc_warnings: bool;
 } cl: Commandline_Args;
 
 game_files: [] string;
 sce_files:  [] string;
 
 #run {
-        
+    
     options := get_build_options();
     args := options.compile_time_command_line;
     
     for args if it == {
-        case "-kfiv"; cl.build_kfiv = true;
-        case "-patcher"; cl.build_patcher = true;
+        
+        case "kfiv"; cl.build_kfiv = true;
+        case "patcher"; cl.build_patcher = true;
+        
+        case "no_warnings"; cl.no_gcc_warnings = true;
     }
     
     if !(cl.build_kfiv || cl.build_patcher) {
@@ -24,8 +28,8 @@ sce_files:  [] string;
         logn();
         logc(.NOTE1, "USAGE:");
         logn();
-        logc(.NOTE1, "-kfiv    : build King's Field ELF");
-        logc(.NOTE1, "-patcher : build sorrow_patcher.exe");
+        logc(.NOTE1, "- kfiv    : build King's Field ELF");
+        logc(.NOTE1, "- patcher : build sorrow_patcher.exe");
         logn();
         
         return;
@@ -103,17 +107,27 @@ compilation_lane :: (thread: *Thread) -> s64 {
         
         if path_extension(path) != "c" continue;
         output_path := tprint("build/game/%.o", path_basename(path));
+        logc(.DOC1, output_path);
         
         command_args := EE_GCC_ARGS;
-        command_args[command_args.count-3] = path;
-        command_args[command_args.count-2] = "-o";
-        command_args[command_args.count-1] = output_path;
-        result := run_command(.. command_args, print_captured_output=true);
+        command_args[command_args.count-4] = path;
+        command_args[command_args.count-3] = "-o";
+        command_args[command_args.count-2] = output_path;
+        if cl.no_gcc_warnings command_args[command_args.count-1] = "-w";
+        
+        result, output_str, error_str := run_command(.. command_args, capture_and_return_output=true);
+        
+        if contains(error_str, "warning:") {
+            logc(.WARN, error_str);
+        } else if error_str {
+            logc(.NOTE1, error_str);
+        }
+        
         if result.exit_code {
             msg(.ERROR, "! ee-gcc errors !");
+            logc(.ERROR, error_str);
             exit(result.exit_code);
         }
-        log(output_path);
     }
     
     start, end = lane_range(sce_files.count);
@@ -121,18 +135,29 @@ compilation_lane :: (thread: *Thread) -> s64 {
         path := sce_files[index];
         
         if path_extension(path) != "c" continue;
+        
         output_path := tprint("build/sce/%.o", path_basename(path));
+        logc(.DOC1, output_path);
         
         command_args := EE_GCC_ARGS;
-        command_args[command_args.count-3] = path;
-        command_args[command_args.count-2] = "-o";
-        command_args[command_args.count-1] = output_path;
-        result := run_command(.. command_args, print_captured_output=true);
+        command_args[command_args.count-4] = path;
+        command_args[command_args.count-3] = "-o";
+        command_args[command_args.count-2] = output_path;
+        if cl.no_gcc_warnings command_args[command_args.count-1] = "-w";
+        
+        result, output_str, error_str := run_command(.. command_args, capture_and_return_output=true);
+        
+        if contains(error_str, "warning:") {
+            logc(.WARN, error_str);
+        } else if error_str {
+            logc(.NOTE1, error_str);
+        }
+        
         if result.exit_code {
             msg(.ERROR, "! ee-gcc errors !");
+            logc(.ERROR, error_str);
             exit(result.exit_code);
         }
-        log(output_path);
     }
     
     lane_sync();
@@ -149,17 +174,27 @@ compilation_lane :: (thread: *Thread) -> s64 {
         
         if path_extension(path) != "s" continue;
         output_path := tprint("build/asm/%.o", path_basename(path));
+        logc(.DOC1, output_path);
         
         command_args := EE_GCC_ARGS;
-        command_args[command_args.count-3] = "-o";
-        command_args[command_args.count-2] = output_path;
-        command_args[command_args.count-1] = path;
-        result := run_command(.. command_args, print_captured_output=true);
+        command_args[command_args.count-4] = "-o";
+        command_args[command_args.count-3] = output_path;
+        command_args[command_args.count-2] = path;
+        if cl.no_gcc_warnings command_args[command_args.count-1] = "-w";
+        
+        result, output_str, error_str := run_command(.. command_args, capture_and_return_output=true);
+        
+        if contains(error_str, "warning:") {
+            logc(.WARN, error_str);
+        } else if error_str {
+            logc(.NOTE1, error_str);
+        }
+        
         if result.exit_code {
             msg(.ERROR, "! ee-gcc errors !");
+            logc(.ERROR, error_str);
             exit(result.exit_code);
         }
-        log(output_path);
     }
     
     return 0;
@@ -191,6 +226,7 @@ EE_GCC_ARGS :: string.[
     "-Isrc/sce/libipu",
     "-Isrc/sce/libc",
     "-c",
+    "",
     "",
     "",
     ""
