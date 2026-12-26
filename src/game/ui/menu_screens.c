@@ -7428,44 +7428,44 @@ void Menu_DrawBrightness(s32 level) {
 
 /* Sets the alpha test and the blend mode of ALPHA_1 from mode and writes them; the value is never seeded. */
 int Menu_SetBlendMode(u8 mode) {
-    GsAlphaReg reg;
+    GS_ALPHA reg;
 
     if (mode == 0) {
         SET_TEST( 0x30000);
-        reg.f.a_source = 0;
-        reg.f.b_source = 1;
-        reg.f.c_source = 0;
-        reg.f.d_source = 1;
-        reg.f.fix = 0;
+        reg.a = 0;
+        reg.b = 1;
+        reg.c = 0;
+        reg.d = 1;
+        reg.fix = 0;
     } else if (mode == 1) {
         SET_TEST( 0x30000);
-        reg.f.a_source = 0;
-        reg.f.b_source = 2;
-        reg.f.c_source = 0;
-        reg.f.d_source = 1;
-        reg.f.fix = 0;
+        reg.a = 0;
+        reg.b = 2;
+        reg.c = 0;
+        reg.d = 1;
+        reg.fix = 0;
     } else if (mode == 2) {
         SET_TEST( 0x30000);
-        reg.f.a_source = 2;
-        reg.f.b_source = 0;
-        reg.f.c_source = 0;
-        reg.f.d_source = 1;
-        reg.f.fix = 0;
+        reg.a = 2;
+        reg.b = 0;
+        reg.c = 0;
+        reg.d = 1;
+        reg.fix = 0;
     } else if (mode == 3) {
         SET_TEST( 3);
-        reg.f.a_source = 0;
-        reg.f.b_source = 2;
-        reg.f.c_source = 0;
-        reg.f.d_source = 0;
-        reg.f.fix = 0;
+        reg.a = 0;
+        reg.b = 2;
+        reg.c = 0;
+        reg.d = 0;
+        reg.fix = 0;
     }
-    return MenuDraw_SetGsRegister(GS_REG_ALPHA_1, reg.raw);
+    return MenuDraw_SetGsRegister(GS_REG_ALPHA_1, ((GSR)reg).value);
 }
 
 /* Writes TEST_1 (Z test GREATER when flag is set, ALWAYS when not), then sets the blend mode of ALPHA_1 from
    mode (0 to 2) and writes it; the value is never seeded. Nothing calls it. */
 s32 Menu_SetBlendModeAndTest(u8 mode, char flag) {
-    GsAlphaReg reg;
+    GS_ALPHA reg;
 
     if (flag == 0) {
         MenuDraw_SetGsRegister(GS_REG_TEST_1, 0x30000);
@@ -7473,25 +7473,25 @@ s32 Menu_SetBlendModeAndTest(u8 mode, char flag) {
         MenuDraw_SetGsRegister(GS_REG_TEST_1, 0x70000);
     }
     if (mode == 0) {
-        reg.f.a_source = 0;
-        reg.f.b_source = 1;
-        reg.f.c_source = 0;
-        reg.f.d_source = 1;
-        reg.f.fix = 0;
+        reg.a = 0;
+        reg.b = 1;
+        reg.c = 0;
+        reg.d = 1;
+        reg.fix = 0;
     } else if (mode == 1) {
-        reg.f.a_source = 0;
-        reg.f.b_source = 2;
-        reg.f.c_source = 0;
-        reg.f.d_source = 1;
-        reg.f.fix = 0;
+        reg.a = 0;
+        reg.b = 2;
+        reg.c = 0;
+        reg.d = 1;
+        reg.fix = 0;
     } else if (mode == 2) {
-        reg.f.a_source = 2;
-        reg.f.b_source = 0;
-        reg.f.c_source = 0;
-        reg.f.d_source = 1;
-        reg.f.fix = 0;
+        reg.a = 2;
+        reg.b = 0;
+        reg.c = 0;
+        reg.d = 1;
+        reg.fix = 0;
     }
-    return MenuDraw_SetGsRegister(GS_REG_ALPHA_1, reg.raw);
+    return MenuDraw_SetGsRegister(GS_REG_ALPHA_1, ((GSR)reg).value);
 }
 
 /* Empties one equipment slot: its menu entry goes back to the first item of its list and the player's number to the "nothing" one. */

@@ -787,7 +787,7 @@ void Model_SetUpPosed(ModelInstance *model, char **file_cursor, char **memory) {
             blended = is_blended(((ModelPartData *)memory_base)->gif_tag_high);
             data = (ModelPartData *)memory_base;
             opaque = FALSE;
-            if (!blended || ((GsAlphaReg *)&data->blend)->f.a_source != 0 || ((GsAlphaReg *)&data->blend)->f.b_source != 2 || ((GsAlphaReg *)&data->blend)->f.d_source != 1) {
+            if (!blended || ((GS_ALPHA *)&data->blend)->a != 0 || ((GS_ALPHA *)&data->blend)->b != 2 || ((GS_ALPHA *)&data->blend)->d != 1) {
                 opaque = TRUE;
             }
             MODEL_PART_FLAG_BITS(part)->opaque = opaque;
@@ -1246,8 +1246,8 @@ void Model_DrawPosedWithAlpha(ModelInstance *model) {
                 Packet_AddGsRegister(0x15, *(s64 *)&data->texture_word);
                 Packet_AddGsRegister(0x07, data->tex0);
                 Packet_AddGsRegister(GS_REG_ALPHA_2,
-                              (s32)((GsAlphaReg *)&data->blend)->f.a_source | ((s32)((GsAlphaReg *)&data->blend)->f.b_source << 2) | GS_ALPHA_C_FIX |
-                                  ((s32)((GsAlphaReg *)&data->blend)->f.d_source << 6) | ((s64)(s16)model->fade_alpha << 32));
+                              (s32)((GS_ALPHA *)&data->blend)->a | ((s32)((GS_ALPHA *)&data->blend)->b << 2) | GS_ALPHA_C_FIX |
+                                  ((s32)((GS_ALPHA *)&data->blend)->d << 6) | ((s64)(s16)model->fade_alpha << 32));
                 Packet_AddGsRegister(GS_REG_TEST_2, 0x5000D);
                 if ((s16)model->fade_alpha >= 0x80) {
                     Packet_AddGsRegister(GS_REG_ZBUF_2, 0xA000118);

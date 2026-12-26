@@ -20,7 +20,6 @@
 #include "model/model_matrix.h"
 #include <stdlib.h>
 
-
 #define GOLD_MAX 999999
 /* MapActor.step of a gold pile: fading in, lying on the floor, fading out after it is taken */
 #define GOLD_STEP_FADE_IN   0
