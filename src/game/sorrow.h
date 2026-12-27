@@ -11,7 +11,7 @@
 #ifndef KF_SORROW_H
 #define KF_SORROW_H
 
-#define SORROW_VERSION 0.9f
+#define SORROW_VERSION 1.0f
 
 #define _STR(X) #X
 #define STR(X) _STR(X)
@@ -145,6 +145,7 @@ typedef struct {
     f32 version;
     bool gauge_values;
     bool show_hud;
+    bool flicker_filter;
     bool motion_blur;
     f32 game_speed;
     bool rs_invert_y;

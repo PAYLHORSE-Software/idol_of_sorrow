@@ -28,7 +28,7 @@ const char SORROW_VERSIONINFO[5] = "v " STR(SORROW_VERSION);
 // 
 
 // { 3.0f, -20.0f, 195.0f, 0.0f };
-f32 grab_preview_item_pos[4] __attribute__((aligned(16))) = {1.0f, -14.0f, 160.0f, 0.0f};
+f32 grab_preview_item_pos[4] __attribute__((aligned(16))) = {1.0f, -12.0f, 160.0f, 0.0f};
 
 // { 0.0f, 2.0f, 195.0f, 0.0f };
 f32 grab_preview_equip_pos[4] __attribute__((aligned(16))) = { 2.0f, 8.0f, 160.0f, 0.0f};
@@ -865,7 +865,8 @@ Sorrow_Options sorrow_options = {
     .version = SORROW_VERSION,
     .gauge_values = false,
     .show_hud = 1,
-    .motion_blur = 0,
+    .flicker_filter = true,
+    .motion_blur = false,
     .game_speed = 1,
     .rs_invert_y = false,
     .turn_gain = 1,
@@ -889,6 +890,7 @@ Debug_Options debug_options = {
 static const Sorrow_Menu_Entry SORROW_MENU_ENTRIES[] = {
     {"Gauge Values", &sorrow_options.gauge_values, BOOL, 0, 0, 0},
     {"Show HUD", &sorrow_options.show_hud, BOOL, 0, 0, 0},
+    {"Flicker Filter", &sorrow_options.flicker_filter, BOOL, 0, 0, 0},
     {"Motion Blur", &sorrow_options.motion_blur, BOOL, 0, 0, 0},
     {"Game Speed", &sorrow_options.game_speed, F32, 0.05, 2, 0.05},
     {"RS Invert Y", &sorrow_options.rs_invert_y, BOOL, 0, 0, 0},
@@ -901,7 +903,7 @@ static const Sorrow_Menu_Entry SORROW_MENU_ENTRIES[] = {
     // {"O/X Swap", &sorrow_options.circle_cross_swap, U8, 0, 1, 1} // @TODO(payl)
 };
 #define SORROW_MENU_ENTRIES_COUNT (sizeof(SORROW_MENU_ENTRIES) / sizeof(Sorrow_Menu_Entry))
-#define DEADZONE_ENTRY_INDEX 7
+#define DEADZONE_ENTRY_INDEX 8
 
 static const Sorrow_Menu_Entry DEBUG_MENU_ENTRIES[] = {
     {"FreeCamera =>", 0, PRESS, 0, 0, 0},
@@ -1056,10 +1058,10 @@ void ref_sorrow_menu () {
     GsDraw_QueueFlush();
     
     Message_DebugPrintf(DEBUGPRINTF_RESET);
+    
     Message_DebugPrintf(" \n\n\n\n");
     Message_DebugPrintf(" \n\n\n\n");
     Message_DebugPrintf(" \n\n\n\n");
-    Message_DebugPrintf(" \n");
     
     if (debug_menu_open) {
         
@@ -1070,8 +1072,15 @@ void ref_sorrow_menu () {
         selected_color->green = text_color->green + (s32)pulse;
         selected_color->blue  = text_color->blue + (s32)pulse;
         
+        Message_DebugSetColor(SHADOW);
+        Message_DebugPrintf("%*s\x02\x14", 41, "");
+        Message_DebugPrint16(DEBUG_TITLE);
+        Message_DebugPrintf(DEBUGPRINTF_RESET);
+        Message_DebugPrintf(" \n\n\n\n");
+        Message_DebugPrintf(" \n\n\n\n");
+        Message_DebugPrintf(" \n\n\n\n");
         Message_DebugSetColor(MOONLIGHT);
-        Message_DebugPrintf("%*s", 41, "");
+        Message_DebugPrintf("%*s\x12", 41, "");
         Message_DebugPrint16(DEBUG_TITLE);
         Message_DebugPrintf(" \n\n");
         entries = DEBUG_MENU_ENTRIES;
@@ -1092,7 +1101,6 @@ void ref_sorrow_menu () {
         Message_DebugPrintf(" \n\n\n\n");
         Message_DebugPrintf(" \n\n\n\n");
         Message_DebugPrintf(" \n\n\n\n");
-        Message_DebugPrintf(" \n");
         Message_DebugSetColor(HELADIN);
         Message_DebugPrintf("%*s" "   SORROW OPTIONS\n\n", 38);
         entries = SORROW_MENU_ENTRIES;

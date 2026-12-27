@@ -1,3 +1,11 @@
+#include "common.h"
+
+// match: file scope reserves these registers so ee-gcc uses $f11 to convert red.
+/* All three values live only inside the fog blend. No call crosses their lifetime. */
+register f32 fog_scale_from asm("$f7");
+register f32 fog_base_to asm("$f9");
+register f32 fog_scale_to asm("$f10");
+
 /* Prepare the lights, fog and visible map records for one frame. */
 #include "map/map.h"
 #include "map/map_scroll.h"
@@ -77,12 +85,6 @@
         ModelMatrix_BuildPartLocal((record)->model, &(record)->model->parts[k], &(record)->model->parts[k]); \
     } \
     sceVu0CopyMatrix((record)->model->collision_matrix, (record)->model->model_matrix)
-
-// match: file scope reserves these registers so ee-gcc uses $f11 to convert red.
-/* All three values live only inside the fog blend. No call crosses their lifetime. */
-register f32 fog_scale_from asm("$f7");
-register f32 fog_base_to asm("$f9");
-register f32 fog_scale_to asm("$f10");
 
 /* Fade to the player's map record, then build both draw lists in record order. */
 void Map_UpdateDrawState(void) {

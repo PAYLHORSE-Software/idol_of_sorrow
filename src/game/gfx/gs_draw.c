@@ -236,99 +236,113 @@ void GsDraw_QueueFlatSprite(void *sprite_arg) {
 }
 
 // @sorrow: four-point blend in place of flat quads
-void GsDraw_QueueBlendSprite(ScreenSprite *sprite, u8 add_rgba[3][4]) {
-    u32 *packet_start;
-    u32 *packet;
-    u64 tag;
-    s32 index;
+void GsDraw_QueueBlendSprite(ScreenSprite* sprite, u8 add_rgba[3][4]) {
+    u32* packet;
+    u32* packet_start;
+    u64 size = gif_size(4);
+    GIFtag tag = {0};
+    GS_PRMODE prmode = {0};
+    int index;
     u8* color;
     
-    packet = Packet_Alloc(12);
+    packet = Packet_Alloc(size + 3);
     packet_start = packet;
     
     memset(packet, 0, 32);
-    packet[0] = 10 | DMA_TAG_CNT;
-    packet[7] = 9 | VIF_CODE_DIRECTHL;
+    packet[0] = DMA_TAG_CNT | (size + 1);
+    packet[7] = VIF_CODE_DIRECTHL | size;
     packet += 8;
     
-    tag = 4 | GIF_TAG_EOP | GIF_TAG_NREG_2;
-    tag |= GIF_TAG_PRE_PRIM_STRIP_SHADED_BLEND;
-    *(u64*)packet = tag;
-    packet += 2;
-    *(u64*)packet = 0x51;
-    packet += 2;
+    tag.nloop = 4;
+    tag.eop = TRUE;
+    tag.nreg = 2;
+    tag.pre = TRUE;
+    prmode.iip = IIP_GOURAUD;
+    prmode.abe = TRUE;
+    tag.prim = PRIM_TRIANGLE_STRIP | ((GSR)prmode).value;
+    tag.regs = GIF_REG(0, GS_REG_RGBAQ);
+    tag.regs |= GIF_REG(1, GS_REG_XYZ2);
+    memcpy(packet, &tag, sizeof(GIFtag));
+    packet += 4;
     
     for (index = 0; index < 4; index++) {
         color = (!index) ? sprite->rgba : add_rgba[index-1];
-        *packet++ = color[0];
-        *packet++ = color[1];
-        *packet++ = color[2];
-        *packet++ = color[3];
-        *packet++ = sprite->vertex[index / 2].x;
-        *packet++ = sprite->vertex[index % 2].y;
-        *packet++ = sprite->vertex[0].z;
-        *packet++ = 0;
+        push_word(&packet, color[0]);
+        push_word(&packet, color[1]);
+        push_word(&packet, color[2]);
+        push_word(&packet, color[3]);
+        push_word(&packet, sprite->vertex[index / 2].x);
+        push_word(&packet, sprite->vertex[index % 2].y);
+        push_word(&packet, sprite->vertex[0].z);
+        push_word(&packet, 0);
     }
     
     Packet_AppendToChain(packet_start, packet);
 }
 
 // @sorrow: four-point blend + texture mapping
-void GsDraw_QueueTexturedBlendSprite(ScreenSprite *sprite, u8 add_rgba[3][4]) {
-    u32* packet_start;
+void GsDraw_QueueTexturedBlendSprite(ScreenSprite* sprite, u8 add_rgba[3][4]) {
     u32* packet;
-    u64 tag;
-    s32 index;
+    u32* packet_start;
+    u64 size = gif_size(7);
+    GIFtag tag = {0};
+    GS_PRMODE prmode = {0};
+    int index;
     u8* color;
     ScreenSpriteVertex* vx;
     ScreenSpriteVertex* vy;
     
-    packet_start = packet = Packet_Alloc(18);
+    packet = Packet_Alloc(size + 3);
+    packet_start = packet;
     
     memset(packet, 0, 32);
-    packet[0] = 16 | DMA_TAG_CNT;
-    packet[7] = 15 | VIF_CODE_DIRECTHL;
+    packet[0] = DMA_TAG_CNT | (size + 1);
+    packet[7] = VIF_CODE_DIRECTHL | size;
     packet += 8;
     
-    tag = 1 | GIF_TAG_EOP | ((u64)14 << 60);
-    tag |= (1ULL << 46) | ((u64)0x15C << 47);
+    tag.nloop = 1;
+    tag.eop = TRUE;
+    tag.pre = TRUE;
+    prmode.iip = IIP_GOURAUD;
+    prmode.tme = 1;
+    prmode.abe = TRUE;
+    prmode.fst = FST_UV;
+    tag.prim = PRIM_TRIANGLE_STRIP | ((GSR)prmode).value;
+    tag.nreg = 14;
+    tag.regs = GIF_REG(0, GS_REG_A_PLUS_D);
+    tag.regs |= GIF_REG(1, GS_REG_A_PLUS_D);
+    for (index = 0; index < 4; index++) {
+        tag.regs |= GIF_REG(2 + index*3, GS_REG_UV);
+        tag.regs |= GIF_REG(3 + index*3, GS_REG_RGBAQ);
+        tag.regs |= GIF_REG(4 + index*3, GS_REG_XYZ2);
+    }
+    memcpy(packet, &tag, sizeof(GIFtag));
+    packet += 4;
     
-    *(u64*)packet = tag;
-    packet += 2;
+    push_doubleword(&packet, sprite->tex0);
+    push_word(&packet, GS_REG_TEX0_1);
+    push_word(&packet, 0);
     
-    *(u64*)packet = 0x513513513513EEULL;
-    packet += 2;
-    
-    *(u64*)packet = sprite->tex0;
-    packet += 2;
-    *packet++ = 0x06;
-    *packet++ = 0;
-    
-    *(u64*)packet = sprite->tex1;
-    packet += 2;
-    *packet++ = 0x14;
-    *packet++ = 0;
+    push_doubleword(&packet, sprite->tex1);
+    push_word(&packet, GS_REG_TEX1_1);
+    push_word(&packet, 0);
     
     for (index = 0; index < 4; index++) {
         color = (!index) ? sprite->rgba : add_rgba[index - 1];
-        
         vx = &sprite->vertex[index / 2];
         vy = &sprite->vertex[index % 2];
-        
-        *packet++ = vx->tex_s;
-        *packet++ = vy->tex_t;
-        *packet++ = 0;
-        *packet++ = 0;
-        
-        *packet++ = color[0];
-        *packet++ = color[1];
-        *packet++ = color[2];
-        *packet++ = color[3];
-        
-        *packet++ = vx->x;
-        *packet++ = vy->y;
-        *packet++ = sprite->vertex[0].z;
-        *packet++ = 0;
+        push_word(&packet, vx->tex_s);
+        push_word(&packet, vy->tex_t);
+        push_word(&packet, 0);
+        push_word(&packet, 0);
+        push_word(&packet, color[0]);
+        push_word(&packet, color[1]);
+        push_word(&packet, color[2]);
+        push_word(&packet, color[3]);
+        push_word(&packet, vx->x);
+        push_word(&packet, vy->y);
+        push_word(&packet, sprite->vertex[0].z);
+        push_word(&packet, 0);
     }
     
     Packet_AppendToChain(packet_start, packet);

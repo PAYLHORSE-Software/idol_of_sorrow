@@ -1,4 +1,4 @@
-
+// ___________________________________
 // idol of sorrow: GS interface (H)
 //
 
@@ -8,6 +8,49 @@
 #define KF_SORROWGS_H
 
 #define SCREEN_ASPECT_CORRECTION (448.0f / 480.0f)
+
+typedef enum {
+    FLG_PACKED,
+    FLG_REGLIST,
+    FLG_IMAGE,
+} GIF_FLG;
+
+typedef enum {
+    PRIM_POINT,
+    PRIM_LINE,
+    PRIM_LINE_STRIP,
+    PRIM_TRIANGLE,
+    PRIM_TRIANGLE_STRIP,
+    PRIM_TRIANGLE_FAN,
+    PRIM_SPRITE,
+} GIF_PRIM;
+
+typedef struct {
+    u64 nloop : 15;
+    u64 eop: 1;
+    u64 pad16 : 30;
+    u64 pre : 1;
+    u64 prim : 11;
+    u64 flg : 2;
+    u64 nreg : 4;
+    u64 regs;
+} GIFtag;
+
+#define GIF_REG(slot, reg) (((u64)(reg) & 0x0F) << ((slot) * 4))
+
+static inline u64 gif_size (u64 vertex_count) {
+    return vertex_count * 2 + 1;
+}
+
+static inline void push_word (u32** packet, u32 value) {
+    **packet = value;
+    *packet += 1;
+}
+
+static inline void push_doubleword (u32** packet, u64 value) {
+    *(u64*)*packet = value;
+    *packet += 2;
+}
 
 //
 // @@ gs registers
@@ -27,6 +70,7 @@ typedef enum {
     GS_REG_XYZ2         = 0x05,
     GS_REG_TEX0_1       = 0x06,
     GS_REG_CLAMP_1      = 0x08,
+    GS_REG_A_PLUS_D     = 0x0E,
     GS_REG_TEX1_1       = 0x14,
     GS_REG_XYOFFSET_1   = 0x18,
     GS_REG_XYOFFSET_2   = 0x19,

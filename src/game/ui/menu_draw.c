@@ -782,32 +782,39 @@ void MenuDraw_Bar(MenuCursorBar *bar) {
 
 // @sorrow @TODO(payl): unify with GsDraw?
 void MenuDraw_BlendSprite(ScreenSprite *sprite, u8 add_rgba[3][4]) {
-    u32 *packet_start;
     u32 *packet;
-    u64 tag;
-    s32 index;
+    u32 *packet_start;
+    u64 size = gif_size(4);
+    GIFtag tag = {0};
+    GS_PRMODE prmode = {0};
+    int index;
     u8 *color;
     
     packet = MenuDraw_NextPacket();
     packet_start = packet;
     
-    tag = 4 | GIF_TAG_EOP | GIF_TAG_NREG_2;
-    tag |= GIF_TAG_PRE_PRIM_STRIP_SHADED_BLEND;
-    *(u64*)packet = tag;
-    packet += 2;
-    *(u64*)packet = 0x51;
-    packet += 2;
+    tag.nloop = 4;
+    tag.eop = TRUE;
+    tag.nreg = 2;
+    tag.pre = TRUE;
+    prmode.iip = IIP_GOURAUD;
+    prmode.abe = TRUE;
+    tag.prim = PRIM_TRIANGLE_STRIP | ((GSR)prmode).value;
+    tag.regs = GIF_REG(0, GS_REG_RGBAQ);
+    tag.regs |= GIF_REG(1, GS_REG_XYZ2);
+    memcpy(packet, &tag, sizeof(GIFtag));
+    packet += 4;
     
     for (index = 0; index < 4; index++) {
         color = (!index) ? sprite->rgba : add_rgba[index-1];
-        *packet++ = color[0];
-        *packet++ = color[1];
-        *packet++ = color[2];
-        *packet++ = color[3];
-        *packet++ = sprite->vertex[index / 2].x;
-        *packet++ = sprite->vertex[index % 2].y;
-        *packet++ = sprite->vertex[0].z;
-        *packet++ = 0;
+        push_word(&packet, color[0]);
+        push_word(&packet, color[1]);
+        push_word(&packet, color[2]);
+        push_word(&packet, color[3]);
+        push_word(&packet, sprite->vertex[index / 2].x);
+        push_word(&packet, sprite->vertex[index % 2].y);
+        push_word(&packet, sprite->vertex[0].z);
+        push_word(&packet, 0);
     }
     
     while (*D2_CHCR & D_CHCR_STR);

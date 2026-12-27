@@ -517,11 +517,15 @@ void GameLoop_DrawFrame(int arg) {
     if (MAP_DRAW_OVERLAYS->depth_test) {
         Game_DrawDepthTestSprite();
     }
-    if (MAP_DRAW_OVERLAYS->blend_screen_down) {
-        Game_BlendScreenOffsetDown();
-    }
-    if (MAP_DRAW_OVERLAYS->blend_screen_up_down) {
-        Game_BlendScreenOffsetUpDown();
+    
+    if (sorrow_options.flicker_filter) {
+        
+        if (MAP_DRAW_OVERLAYS->blend_screen_down) {
+            Game_BlendScreenOffsetDown();
+        }
+        if (MAP_DRAW_OVERLAYS->blend_screen_up_down) {
+            Game_BlendScreenOffsetUpDown();
+        }
     }
 
     if (sorrow_options.motion_blur) {
