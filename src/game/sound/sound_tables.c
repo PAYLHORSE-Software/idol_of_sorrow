@@ -3,6 +3,20 @@
 #include "sound/sound.h"
 #include "sound/sound_game.h"
 
+const char bgm_sq_format[16] __attribute__((aligned(16))) = "snd/bgm%03d.sq";
+const char bgm_hd_format[16] __attribute__((aligned(16))) = "snd/bgm%03d.hd";
+const char bgm_bd_format[16] __attribute__((aligned(16))) = "snd/bgm%03d.bd";
+const char se_com_hd_path[16] __attribute__((aligned(16))) = "snd/se_com.hd";
+const char se_com_bd_path[16] __attribute__((aligned(16))) = "snd/se_com.bd";
+const char sfx_com_hd_path[16] __attribute__((aligned(16))) = "snd/sfx_com.hd";
+const char sfx_com_bd_path[16] __attribute__((aligned(16))) = "snd/sfx_com.bd";
+const char map_bank_hd_path[16] __attribute__((aligned(16))) = "snd/map000.hd";
+const char map_bank_bd_path[16] __attribute__((aligned(16))) = "snd/map000.bd";
+const char sw_bank_hd_format[16] __attribute__((aligned(16))) = "snd/sw%03d.hd";
+const char sw_bank_bd_format[16] __attribute__((aligned(16))) = "snd/sw%03d.bd";
+const char mg_bank_hd_format[16] __attribute__((aligned(16))) = "snd/mg%03d.hd";
+const char mg_bank_bd_format[16] __attribute__((aligned(16))) = "snd/mg%03d.bd";
+
 SoundBankSlot se_com_bank = { /* 0x3EF500 the se_com bank */
     .size_a = 0x2D000, .size_b = 0x1400,
 };

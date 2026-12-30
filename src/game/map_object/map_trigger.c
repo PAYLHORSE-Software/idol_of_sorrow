@@ -33,7 +33,7 @@ void MapObject_StartSavePoint(MapObject *object) {
 void MapObject_UpdateSavePoint(MapObject *object) {
     MapObject *used;
 
-    if (game_status.using_faced_object && (used = faced_object[0]) == object) {
+    if (game_status.using_faced_object && (used = view_ray_status.current) == object) {
         game_status.save_requested = TRUE;
         game_status.save_area = MAP_OBJECT_WORDS(used)->kind_param_0;
     }
@@ -53,7 +53,7 @@ void MapObject_UpdateContainer(MapObject *object) {
     if (object->work[0] > 0) {
         object->work[0]--;
     }
-    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && faced_object[0] == object) {
+    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && view_ray_status.current == object) {
         if (object->work[0] > 0) {
             return;
         }
@@ -91,7 +91,7 @@ void MapObject_StartPivotSwitch(MapObject *object) {
 
 /* Update handler of a switch that is off (step 1): used by the player, it starts turning on. */
 void MapObject_UpdatePivotSwitchOff(MapObject *object) {
-    MapObject *used = faced_object[0];
+    MapObject *used = view_ray_status.current;
 
     if (used == object && GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object) {
         used->state_flags |= MAP_OBJECT_ON;
@@ -111,7 +111,7 @@ void MapObject_TurnPivotSwitchOn(MapObject *object) {
 
 /* Update handler of a switch that is on (step 3): used by the player, it starts turning off. */
 void MapObject_UpdatePivotSwitchOn(MapObject *object) {
-    MapObject *used = faced_object[0];
+    MapObject *used = view_ray_status.current;
 
     if (used == object && GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object) {
         used->state_flags &= ~MAP_OBJECT_ON;

@@ -79,6 +79,7 @@ extern Analog_Report analog_report;
 // 
 
 #define PICKUP_ROOT_INTERP 252
+#define EFFECT_BASE_ROOT_INTERP 256
 
 // math/camera.h/CameraState
 typedef struct __attribute__((aligned(16))) {
@@ -130,6 +131,9 @@ typedef struct {
     MapSlotPair prev_map_scroll_copy_pairs[2][16];
     MapSlotPair prev_map_scroll_draw_pairs[2][16];
     
+    Vector4 prev_light_colours[LINKED_POINT_COUNT] __attribute__((aligned(16)));
+    Vector4 render_light_colours[LINKED_POINT_COUNT] __attribute__((aligned(16)));
+    
     f32 model_matrices[128][16] __attribute__((aligned(16)));
     
     u8 debug_game_ticks;
@@ -147,6 +151,7 @@ typedef struct {
     bool show_hud;
     bool flicker_filter;
     bool motion_blur;
+    bool menu_envmap;
     f32 game_speed;
     bool rs_invert_y;
     f32 turn_gain;
@@ -212,11 +217,13 @@ void decode_string ();
 f32 lerp_float (f32 a, f32 b, f32 t);
 f32 lerp_angle (f32 a, f32 b, f32 t);
 void lerp_camera_transform ();
+void lerp_point_lights ();
 f32 lerp_scroll_offset (f32 offset_a, f32 offset_b, f32 alpha, f32 period);
 void begin_model_interp ();
 void end_model_interp ();
 void add_model_interp_entry (ModelInstance *instance, ModelPart *part);
 void add_root_interp_entry (int index, ModelInstance *model);
+void add_script_interp_entry (ModelInstance *model);
 bool build_model_interp_matrix (ModelInstance* model, f32 alpha);
 void build_root_interp_matrix (f32 *dest, ModelInstance *model);
 void consume_input ();

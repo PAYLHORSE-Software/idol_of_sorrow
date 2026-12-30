@@ -55,7 +55,7 @@ ItemUseEffectDef item_effect_defs[13] = {
 };
 
 /* 0x42C110 the light block the effect's model is lit by (ItemEffect_Start, see effect_light_block) */
-Vector4 item_effect_light_block[8] = {
+Vector4 item_effect_light_block[8] __attribute__((aligned(16))) = {
     { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f, 1.0f },
@@ -181,7 +181,7 @@ void ItemEffect_Start(int kind, int marked) {
     }
     item_effect_pending_effects = item_effect_active = 1;
     item_effect_marked = marked;
-    item_effect_def = &item_effect_defs_by_kind[kind];
+    item_effect_def = &item_effect_defs[kind - ITEM_MAGIC_CRYSTAL];
     item_effect_kind = kind;
     item_effect_step = 0;
     if (kind >= 0x4D) {

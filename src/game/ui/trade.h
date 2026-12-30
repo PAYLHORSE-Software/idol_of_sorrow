@@ -43,31 +43,40 @@ extern f32 smith_collect_list_model_position[4];
 extern MenuItem *handover_list_first;  /* its first node */
 extern MenuItem *handover_list_last_page;  /* the row the window starts at on the ring's last page */
 extern s32 handover_list_count;  /* how many nodes the ring has */
-extern u8 menu_draw_color_alpha;  /* the alpha byte of menu_draw_color */
-extern u8 model_draw_color_alpha;  /* the alpha byte of model_draw_color */
+// extern u8 menu_draw_color_alpha;  /* the alpha byte of menu_draw_color */
+// extern u8 model_draw_color_alpha;  /* the alpha byte of model_draw_color */
+
+ColorBytes menu_draw_color;
+ColorBytes panel_text_color;
+ColorBytes model_draw_color;
+
 extern u8 trade_panel_shown;  /* TRUE while the selected item's panel is up */
 extern void (*trade_handler)(HandlerContext *);  /* the screen Trade_RunHandler runs */
 extern int trade_step;  /* which of trade_steps runs */
 extern s32 trade_run_step;  /* which of trade_run_steps runs */
 extern s32 trade_stock_list_panel_sound_pending;  /* TRUE until the panel's opening sound has played */
-extern f32 trade_stock_list_model_angle;  /* the model's turn */
+// extern f32 trade_stock_list_model_angle;  /* the model's turn */
 extern s32 trade_take_amount_panel_sound_pending;
-extern f32 trade_take_amount_model_angle;
-extern f32 trade_owned_list_model_angle;
-extern f32 trade_give_amount_model_angle;
+// extern f32 trade_take_amount_model_angle;
+// extern f32 trade_owned_list_model_angle;
+// extern f32 trade_give_amount_model_angle;
 extern void (*smith_handler)(HandlerContext *);  /* the screen Smith_RunHandler runs */
 extern s32 smith_step;  /* which of smith_steps runs */
 extern s32 smith_run_step;  /* which of smith_run_steps runs */
 extern s8 smith_choices_active;  /* nonzero once the cursor is on the three lines */
 extern s32 smith_upgrade_list_panel_sound_pending;
-extern f32 smith_upgrade_list_model_angle;
+// extern f32 smith_upgrade_list_model_angle;
 extern s32 smith_upgrade_confirm_panel_sound_pending;
-extern f32 smith_upgrade_confirm_model_angle;
+// extern f32 smith_upgrade_confirm_model_angle;
 extern s32 smith_confirm_list_panel_sound_pending;
-extern f32 smith_confirm_list_model_angle;
-extern f32 smith_item_screen_model_angle;
+// extern f32 smith_confirm_list_model_angle;
+// extern f32 smith_item_screen_model_angle;
 extern s32 smith_collect_list_panel_sound_pending;
-extern f32 smith_collect_list_model_angle;
+// extern f32 smith_collect_list_model_angle;
+
+// @sorrow: used for both trade and smith
+extern f32 trade_model_angle;
+
 extern int (*save_screen_handler)();  /* the screen SaveScreen_RunHandler runs */
 extern int save_screen_step;  /* which of save_screen_steps runs */
 extern s32 save_screen_run_step;  /* which of save_screen_run_steps runs */

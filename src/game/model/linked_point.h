@@ -20,4 +20,6 @@ void LinkedPoint_UpdateFollows(void);
 void LinkedPoint_TransformFollows(void *transform);
 void LinkedPoint_Retarget(f32 duration, s32 index, void *target);
 
+extern LinkedPoint *linked_point_heads[2];
+
 #endif

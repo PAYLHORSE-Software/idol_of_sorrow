@@ -16,6 +16,7 @@
 
 #define INTERACT_CONE_COS 0.866025f /* cos 30 degrees: objects further off the view direction are skipped */
 
+EventRunner view_ray_status __attribute__((aligned(16)));
 
 /* Keep last frame's view ray, then rebuild it: from the player's eyes (or the camera, in a cutscene) along the
    direction looked in. */

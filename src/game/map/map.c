@@ -621,7 +621,7 @@ void Map_MakeCurrent(int map) {
     SoundLoadQueue *queue;
     f32 *offset;
     MapSlot *loading;
-
+    
     if (current_map_slot != map) {
         offset = &map_load_state.position.x;
         slot = &map_slots[map];
@@ -629,12 +629,13 @@ void Map_MakeCurrent(int map) {
         current_map_slot = map;
         Player_MoveByOffset(offset);
         
-        // @sorrow: fixup cam interp at map boundaries
+        // @sorrow: fixup cam & ent interps at map boundaries
         Vector_Add(
             simul_state.prev_camera.position,
             simul_state.prev_camera.position,
             offset
         );
+        offset_root_interp(offset);
         
         Interact_OffsetViewRay(offset);
         Map_OffsetRecords(0, offset);

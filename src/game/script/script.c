@@ -51,6 +51,8 @@ static u32 *script_top;                     /* 0x4473E8 the current map's script
 static u8 shared_vars[0x400];               /* 0x1DFAFB0 the variables all threads share */
 static ScriptThread threads[24];            /* 0x1DFB3B0 */
 
+char script_error_flags[12] __attribute__((aligned(16))) = { 0 };
+
 static int Script_StartAlways(int script_id, int argument);
 static int Script_IsThreadBusy(int index);
 static int Script_FindFreeCommand(ScriptThread *thread);

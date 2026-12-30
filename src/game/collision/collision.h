@@ -227,7 +227,7 @@ s32 Collision_StandOnMeshObj(CollisionOwner *owner, f32 *position, f32 radius);
 /* collision/world_strip_lists.c */
 
 /* data still in asm */
-extern ModelInstanceBlock *map_slot_record_models[];
+// extern ModelInstanceBlock *map_slot_record_models[];
 extern char hit_sphere_pitfall_message[];
 extern f32 negative_zero_along_limit[];
 extern const f32 negative_zero_drop_within_limit[];

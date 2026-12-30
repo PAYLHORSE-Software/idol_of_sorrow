@@ -585,7 +585,7 @@ void Collision_CastSegmentAtMap(f32 *position, f32 *target) {
         if (slot->loaded != 0) {
             record_count = slot->header->record_count;
             record = (MapRecordBounds *)slot->records;
-            model = map_slot_record_models[current_map_slot == map ? 0 : 22];
+            model = (ModelInstanceBlock*)map_slot_memory[current_map_slot != map].record_models;
             for (i = 0; i < record_count; i++, model++, record++) {
                 if (model->model.strips == NULL) {
                     continue;

@@ -41,7 +41,7 @@ void Player_UpdateAilmentImmunity(void);
 void Player_UpdateStatus(void);
 
 /* data still in asm */
-extern float view_ray_direction[];
+// extern float view_ray_direction[];
 extern const s8 yellow_tint_pulse[30];
 extern int sacrificial_mask_cooldown;  /* frames until the item 0x32 may launch its effect again */
 extern f32 player_no_water_surface_y[];

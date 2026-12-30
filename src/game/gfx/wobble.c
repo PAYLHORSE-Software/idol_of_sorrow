@@ -11,6 +11,10 @@
 #include <stdlib.h>
 #include "sorrow.h"
 
+const f32 wobble_phase_step   __attribute__((section(".lit4"), aligned(4))) = 0.209439516f;
+const f32 wobble_phase_period __attribute__((section(".lit4"), aligned(4))) = 6.28318548f;
+const f32 wobble_sine_spacing __attribute__((section(".lit4"), aligned(4))) = 0.196349546f;
+
 /* the screen wobble: 16 oscillators and a table of sines they are drawn from */
 static float wobble_base_phase;                 /* 0x447058 advanced each frame by Wobble_AdvanceSines */
 static WaveOscillator wobble_oscillators[16];   /* 0x471DE0 */

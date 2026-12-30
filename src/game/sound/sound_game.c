@@ -96,6 +96,21 @@ static int Sound_LoadFilePair(char *name_a, char *name_b, SoundJobSpec *spec, in
 static int Sound_StepUpload(void);
 static int Sound_UpdateMapReverbVolume(void);
 
+int heap_file_handle __attribute__((aligned(4)));
+s32 map_bank_file_handle __attribute__((aligned(4)));
+s8 map_reverb_set __attribute__((aligned(16)));
+char map_sounds_enabled __attribute__((aligned(1)));
+char reverb_change_pending __attribute__((aligned(2)));
+s8 map_reverb_volume __attribute__((aligned(1)));
+u8 loaded_bgm __attribute__((aligned(4)));
+u8 bgm_load_running __attribute__((aligned(1)));
+s8 positional_sounds_muted __attribute__((aligned(2)));
+u8 loading_bgm __attribute__((aligned(1)));
+int bgm_bd_size __attribute__((aligned(8)));
+int bgm_hd_size __attribute__((aligned(4)));
+int bgm_sq_size __attribute__((aligned(16)));
+int sound_heap_next __attribute__((aligned(4)));
+
 /* Starts the sound driver and resets the sound state: loads the se_com and sfx_com banks into the heap,
    reads rev_para.dat, and frees every channel, queued request and claimed voice. */
 void Sound_Init(void) {

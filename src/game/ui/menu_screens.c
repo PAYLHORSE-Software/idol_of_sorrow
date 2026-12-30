@@ -438,6 +438,246 @@ static int Menu_DrawEquipItemText(s32 index);
 static void Menu_SetItemListModelNames(void);
 static void Menu_OpenCardSlot(void);
 
+// 
+// @TODO(payl): @Cleanup some of these should probably be in trade.c instead
+// 
+
+MenuScreenState card_screen_state __attribute__((aligned(16)));
+u16 button_settings_copy[13] __attribute__((aligned(8)));
+SaveScreen save_screen_state __attribute__((aligned(16)));
+
+char menu_step_context[0x5C0] __attribute__((aligned(16)));
+
+MenuItemList equipped_shortcut __attribute__((aligned(16)));
+MenuItemList equipped_weapon __attribute__((aligned(16)));
+MenuItemList equipped_shield __attribute__((aligned(16)));
+MenuItemList equipped_helm __attribute__((aligned(16)));
+MenuItemList equipped_armor __attribute__((aligned(16)));
+MenuItemList equipped_gauntlet __attribute__((aligned(16)));
+MenuItemList equipped_boot __attribute__((aligned(16)));
+MenuItemList equipped_ring __attribute__((aligned(16)));
+MenuItemList equipped_bracelet __attribute__((aligned(16)));
+MenuItemList equipped_amulet __attribute__((aligned(16)));
+MenuItemList equipped_spell __attribute__((aligned(16)));
+
+MenuItemList use_item_list __attribute__((aligned(16)));
+MenuItemList equip_weapon_list __attribute__((aligned(16)));
+MenuItemList equip_shield_list __attribute__((aligned(16)));
+MenuItemList equip_helm_list __attribute__((aligned(16)));
+MenuItemList equip_armor_list __attribute__((aligned(16)));
+MenuItemList equip_gauntlet_list __attribute__((aligned(16)));
+MenuItemList equip_boot_list __attribute__((aligned(16)));
+MenuItemList equip_ring_list __attribute__((aligned(16)));
+MenuItemList equip_bracelet_list __attribute__((aligned(16)));
+MenuItemList equip_amulet_list __attribute__((aligned(16)));
+MenuItemList equip_spell_list __attribute__((aligned(16)));
+MenuItemList equip_shortcut_list __attribute__((aligned(16)));
+
+MenuItem* castable_spell_first[4] __attribute__((aligned(16)));
+MenuItemList* equip_list_shown[4] __attribute__((aligned(16)));
+MenuItem* owned_list_current[4] __attribute__((aligned(16)));
+MenuItem* owned_list_top[4] __attribute__((aligned(16)));
+MenuItem* owned_list_page_mark[4] __attribute__((aligned(16)));
+MenuItem* castable_spell_cursor[4] __attribute__((aligned(16)));
+MenuItem* castable_spell_top[4] __attribute__((aligned(16)));
+MenuItem* castable_spell_page_mark[4] __attribute__((aligned(16)));
+
+LinkNode model_load_spare __attribute__((aligned(16)));
+ChunkPoolNode load_buffer_nodes[26] __attribute__((aligned(16)));
+
+LinkNode weapon_model_load __attribute__((aligned(16)));
+LinkNode spell_model_load __attribute__((aligned(16)));
+LinkNode shield_model_load __attribute__((aligned(16)));
+LinkNode armor_model_load __attribute__((aligned(16)));
+LinkNode helm_model_load __attribute__((aligned(16)));
+LinkNode gauntlet_model_load __attribute__((aligned(16)));
+LinkNode boot_model_load __attribute__((aligned(16)));
+LinkNode ring_model_load __attribute__((aligned(16)));
+LinkNode bracelet_model_load __attribute__((aligned(16)));
+LinkNode amulet_model_load __attribute__((aligned(16)));
+
+LinkNode worn_model_loader __attribute__((aligned(16)));
+MenuModelMotion* equip_weapon_motions[32] __attribute__((aligned(16)));
+ChunkUpload npc_package_load __attribute__((aligned(16)));
+LinkNode key_item_model_loads[12] __attribute__((aligned(16)));
+
+MenuScreenState card_screen_state __attribute__((aligned(16)));
+u16 button_settings_copy[13] __attribute__((aligned(8)));
+
+HandlerContext trade_context __attribute__((aligned(16)));
+HandlerContext smith_context __attribute__((aligned(16)));
+HandlerContext save_screen_context __attribute__((aligned(16)));
+
+MenuItem* trade_stock_list_top[4] __attribute__((aligned(16)));
+MenuItem* trade_stock_list_page_mark[4] __attribute__((aligned(16)));
+MenuItem* trade_stock_list_cursor[4] __attribute__((aligned(16)));
+MenuItem* smith_collect_list_top[4] __attribute__((aligned(16)));
+MenuItem* smith_collect_list_page_mark[4] __attribute__((aligned(16)));
+MenuItem* smith_collect_list_cursor[4] __attribute__((aligned(16)));
+SaveScreen save_screen_state __attribute__((aligned(16)));
+
+LinkNode* equip_model_loads[10] = {
+    &weapon_model_load,
+    &spell_model_load,
+    &shield_model_load,
+    &helm_model_load,
+    &armor_model_load,
+    &gauntlet_model_load,
+    &boot_model_load,
+    &ring_model_load,
+    &bracelet_model_load,
+    &amulet_model_load
+};
+
+PoolPartSource pool_part_source_storage[13];
+PoolPartSource* pool_part_sources[13] = {
+    &pool_part_source_storage[0],
+    &pool_part_source_storage[12],
+    &pool_part_source_storage[1],
+    &pool_part_source_storage[3],
+    &pool_part_source_storage[2],
+    &pool_part_source_storage[5],
+    &pool_part_source_storage[4],
+    &pool_part_source_storage[6],
+    &pool_part_source_storage[7],
+    &pool_part_source_storage[8],
+    &pool_part_source_storage[11],
+    0,
+    0
+};
+
+//
+//
+//
+
+s32 menu_even_field __attribute__((aligned(16)));
+s32 pad_mode_change_frames __attribute__((aligned(4)));
+u8 menu_l2_cycle_step __attribute__((aligned(8)));
+MenuItem* visible_bar_top __attribute__((aligned(16)));
+MenuItem* visible_bar_cursor __attribute__((aligned(4)));
+MenuItem* visible_names_top __attribute__((aligned(8)));
+MenuItem* visible_names_cursor __attribute__((aligned(4)));
+MenuItem* visible_text_item __attribute__((aligned(16)));
+u8 card_save_mask __attribute__((aligned(4)));
+f32 brightness_slider __attribute__((aligned(8)));
+SpritePacket* main_parts __attribute__((aligned(4)));
+SpritePacket* item_parts __attribute__((aligned(16)));
+SpritePacket* magic_parts __attribute__((aligned(4)));
+SpritePacket* equip_parts __attribute__((aligned(8)));
+SpritePacket* equip_a_parts __attribute__((aligned(4)));
+SpritePacket* equip_g_parts __attribute__((aligned(16)));
+SpritePacket* equip_m_parts __attribute__((aligned(4)));
+SpritePacket* item_sel_parts __attribute__((aligned(8)));
+SpritePacket* status_parts __attribute__((aligned(4)));
+SpritePacket* image_parts __attribute__((aligned(16)));
+SpritePacket* recol_parts __attribute__((aligned(4)));
+SpritePacket* system_parts __attribute__((aligned(8)));
+SpritePacket* option_parts __attribute__((aligned(4)));
+SpritePacket* keylist_parts __attribute__((aligned(16)));
+SpritePacket* keyconf_parts __attribute__((aligned(4)));
+SpritePacket* equip_g2_parts __attribute__((aligned(8)));
+SpritePacket* equip_s_parts __attribute__((aligned(4)));
+SpritePacket* recol_a_parts __attribute__((aligned(16)));
+SpritePacket* recol_g_parts __attribute__((aligned(4)));
+SpritePacket* recol_g2_parts __attribute__((aligned(8)));
+ChunkPoolNode* free_load_buffers __attribute__((aligned(16)));
+MenuFreeNode equip_weapon_pool_node __attribute__((aligned(8)));
+s8 main_menu_state __attribute__((aligned(4)));
+s8 use_item_state __attribute__((aligned(1)));
+s8 equip_state __attribute__((aligned(2)));
+s8 cast_spell_state __attribute__((aligned(8)));
+s8 key_items_state __attribute__((aligned(1)));
+s8 recollection_state __attribute__((aligned(2)));
+s8 visible_item_state __attribute__((aligned(1)));
+s8 visible_panel_state __attribute__((aligned(4)));
+s8 main_menu_line __attribute__((aligned(1)));
+char equip_model_shown __attribute__((aligned(2)));
+u8 brightness_before __attribute__((aligned(1)));
+int pad_mode __attribute__((aligned(16)));
+int pad_mode_before __attribute__((aligned(4)));
+s8 recollection_cursor __attribute__((aligned(8)));
+s8 recollection_top __attribute__((aligned(1)));
+s8 menu_input_enabled __attribute__((aligned(2)));
+s32 equip_group_shown __attribute__((aligned(16)));
+s32 system_menu_line __attribute__((aligned(8)));
+int worn_model_loading __attribute__((aligned(16)));
+
+__asm__(
+    ".section .data,\"aw\"\n"
+    ".balign 16\n"
+    ".globl equipped_item_refs\n"
+    ".type equipped_item_refs, @object\n"
+    "equipped_item_refs:\n"
+    ".long equipped_weapon, equipped_spell, equipped_shield, equipped_helm\n"
+    ".long equipped_armor, equipped_gauntlet, equipped_boot, equipped_ring\n"
+    ".long equipped_bracelet, equipped_amulet, equipped_shortcut, 0\n"
+    ".size equipped_item_refs, . - equipped_item_refs\n"
+    ".previous\n"
+);
+
+
+__asm__(
+    ".section .data,\"aw\"\n"
+    ".balign 16\n"
+    ".globl equip_list_refs\n"
+    ".type equip_list_refs, @object\n"
+    "equip_list_refs:\n"
+    ".long equip_weapon_list, equip_spell_list, equip_shield_list, equip_helm_list\n"
+    ".long equip_armor_list, equip_gauntlet_list, equip_boot_list, equip_ring_list\n"
+    ".long equip_bracelet_list, equip_amulet_list, equip_shortcut_list, 0\n"
+    ".size equip_list_refs, . - equip_list_refs\n"
+    ".previous\n"
+);
+
+f32 use_item_model_position[4] __attribute__((aligned(16))) = { 3.0f, -20.0f, 195.0f, 0.0f };
+f32 cast_spell_model_position[4] __attribute__((aligned(16))) = { 3.0f, -20.0f, 195.0f, 0.0f };
+f32 equip_item_model_position[4] __attribute__((aligned(16))) = { 0.0f, 2.0f, 195.0f, 0.0f };
+f32 equip_weapon_model_position[4] __attribute__((aligned(16))) = { 118.0f, 72.0f, 380.0f, 1.0f };
+int key_item_slots[12] __attribute__((aligned(16))) = {
+    0, 1, 2, 3, 4, 5, 6, 7,
+    8, 9, 10, 11,
+};
+f32 recollection_model_position[4] __attribute__((aligned(16))) = { 0.0f, -32.0f, 195.0f, 0.0f };
+f32 recollection_page_model_position[4] __attribute__((aligned(16))) = { 0.0f, -32.0f, 195.0f, 0.0f };
+f32 visible_item_model_position[4] __attribute__((aligned(16))) = { 3.0f, -20.0f, 195.0f, 0.0f };
+s8 button_choices[12] __attribute__((aligned(16))) = {
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1,
+};
+s8 button_choices_shown[12] __attribute__((aligned(16))) = {
+    -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1,
+};
+MenuItem common_item_entries[150] __attribute__((aligned(16)));
+MenuItem all_item_entries[380] __attribute__((aligned(16)));
+MenuItem weapon_entries[70] __attribute__((aligned(16)));
+MenuItem shield_entries[30] __attribute__((aligned(16)));
+MenuItem helm_entries[25] __attribute__((aligned(16)));
+MenuItem armor_entries[25] __attribute__((aligned(16)));
+MenuItem gauntlet_entries[25] __attribute__((aligned(16)));
+MenuItem boot_entries[25] __attribute__((aligned(16)));
+MenuItem ring_entries[10] __attribute__((aligned(16)));
+MenuItem bracelet_entries[10] __attribute__((aligned(16)));
+MenuItem amulet_entries[10] __attribute__((aligned(16)));
+MenuItem spell_entries[91] __attribute__((aligned(16)));
+MenuItem shortcut_entries[241] __attribute__((aligned(16)));
+f32 screen_part_alphas[256] __attribute__((aligned(16)));
+f32 panel_part_alphas[256] __attribute__((aligned(16)));
+f32 message_part_alphas[256] __attribute__((aligned(16)));
+MenuItem *item_list_cursor[4] __attribute__((aligned(16)));
+MenuItem *item_list_top[4] __attribute__((aligned(16)));
+MenuItem *item_list_page_mark[4] __attribute__((aligned(16)));
+GsDoubleBufferDc menu_frame_buffers __attribute__((aligned(16)));
+LinkNode model_load_shown __attribute__((aligned(16)));
+LinkNode model_load_up __attribute__((aligned(16)));
+LinkNode model_load_down __attribute__((aligned(16)));
+LinkNode model_load_left __attribute__((aligned(16)));
+LinkNode model_load_right __attribute__((aligned(16)));
+
+//
+//
+//
+
 // match: only a named section keeps a table of eight bytes out of small data; retail has these in .rodata
 // and reaches them without the global pointer
 #define IN_RODATA __attribute__((section(".rodata")))
@@ -1279,15 +1519,15 @@ static void Menu_SetEquipModelNames(void) {
 
 /* Writes the model file names of the player's weapon and the eight things worn into their upload nodes. */
 static void Menu_SetWornModelNames(void) {
-    sprintf(weapon_model_name, "menu/equip/i%04d.mod", item_level_defs[player_state.weapon + ITEM_WEAPON_FIRST].file_number);
-    sprintf(shield_model_name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_SHIELD] + ITEM_WORN_FIRST].file_number);
-    sprintf(armor_model_name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_ARMOR] + ITEM_WORN_FIRST].file_number);
-    sprintf(helm_model_name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_HELM] + ITEM_WORN_FIRST].file_number);
-    sprintf(gauntlet_model_name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_GAUNTLET] + ITEM_WORN_FIRST].file_number);
-    sprintf(boot_model_name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_BOOT] + ITEM_WORN_FIRST].file_number);
-    sprintf(ring_model_name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_RING] + ITEM_WORN_FIRST].file_number);
-    sprintf(bracelet_model_name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_BRACELET] + ITEM_WORN_FIRST].file_number);
-    sprintf(amulet_model_name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_AMULET] + ITEM_WORN_FIRST].file_number);
+    sprintf(weapon_model_load.name, "menu/equip/i%04d.mod", item_level_defs[player_state.weapon + ITEM_WEAPON_FIRST].file_number);
+    sprintf(shield_model_load.name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_SHIELD] + ITEM_WORN_FIRST].file_number);
+    sprintf(armor_model_load.name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_ARMOR] + ITEM_WORN_FIRST].file_number);
+    sprintf(helm_model_load.name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_HELM] + ITEM_WORN_FIRST].file_number);
+    sprintf(gauntlet_model_load.name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_GAUNTLET] + ITEM_WORN_FIRST].file_number);
+    sprintf(boot_model_load.name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_BOOT] + ITEM_WORN_FIRST].file_number);
+    sprintf(ring_model_load.name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_RING] + ITEM_WORN_FIRST].file_number);
+    sprintf(bracelet_model_load.name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_BRACELET] + ITEM_WORN_FIRST].file_number);
+    sprintf(amulet_model_load.name, "menu/equip/i%04d.mod", item_level_defs[player_state.equipment[EQUIP_AMULET] + ITEM_WORN_FIRST].file_number);
     worn_model_loader.done = 0;
 }
 
@@ -2600,7 +2840,9 @@ static s32 Menu_Start(char *context) {
     s32 i = 0;
     u32 *packet;
     LoadedBlockRef *block;
-
+    MapLightBlockLights* map_light;
+    Vector4 blend;
+    
     Packet_SwapBuffers();
     Packet_OnFrameStart();
     TextureTable_QueueAll((TextureTableHeader *)Message_GetFontTexture(menu_heap));
@@ -2670,6 +2912,25 @@ static s32 Menu_Start(char *context) {
     model_draw_color.green = 0x80;
     model_draw_color.red = 0x80;
     model_draw_color.alpha = 0;
+    
+    // 
+    // @sorrow :MenuModelLighting
+    // ...so how's this?
+    // 
+    
+    map_light = (MapLightBlockLights*)&map_draw_state.current_light_block;
+    
+    memset(menu_model_light_colors, 0, 64);
+    sceVu0ScaleVectorXYZ(&((Vector4*)menu_model_light_colors)[0], &map_object_default_lights.colors[3], 1.9);
+    ((Vector4*)menu_model_light_colors)[1] = map_light->colors[0];
+    EntityMath_LerpVector(
+        &((Vector4*)menu_model_light_colors)[2],
+        &((Vector4*)menu_model_light_colors)[0],
+        &map_light->colors[0],
+        0.54
+    );
+    sceVu0ScaleVectorXYZ(&((Vector4*)menu_model_light_colors)[2], &((Vector4*)menu_model_light_colors)[2], 1.6);
+    
     return TRUE;
 }
 
@@ -3018,11 +3279,11 @@ static void Menu_UpdateUseItem(HandlerContext *context) {
         entry = TextTable_Offset(table, slot);
         word.raw = 0x000A875083207080;
         MenuText_SetPen(word);
-        if (entry != 0) {
-            text = table + entry;
-            MenuText_SetColor(menu_draw_color);
-            MenuText_DrawWordWrappedLong((u16 *)text, 0x33);
-        }
+        // if (entry != 0) {
+        //     text = table + entry;
+        //     MenuText_SetColor(menu_draw_color);
+        //     MenuText_DrawWordWrappedLong((u16 *)text, 0x33);
+        // }
         
         // **
         grab_preview_alpha = lerp_float(
@@ -3031,6 +3292,14 @@ static void Menu_UpdateUseItem(HandlerContext *context) {
             MIN(0.3 * simul_state.menu_frame_scale, 1)
         );
         if (grab_preview_alpha) Menu_FillScreen((u8)(grab_preview_alpha * 0x50));
+        
+        // item desc
+        if (entry != 0) {
+            text = table + entry;
+            MenuText_SetColor(menu_draw_color);
+            MenuText_DrawWordWrappedLong((u16 *)text, 0x33);
+        }
+        
         EntityMath_LerpVector(
             model_pos,
             use_item_model_position,
@@ -3389,6 +3658,8 @@ static void Menu_UpdateEquip(void) {
     int axis;
     f32 model_pos[4] __attribute__((aligned(16)));
     SpritePacket equip_indicator;
+    SpritePacket* desc_panel;
+    ColorBytes desc_text_color;
     
     memset(unit, 0, 0x40);
     unit[15] = unit[10] = unit[5] = unit[0] = 1.0f;
@@ -3541,6 +3812,7 @@ static void Menu_UpdateEquip(void) {
         DRAW_SLOT(&pool_slots[22]);
         DRAW_SLOT(&pool_slots[23]);
         draw(pool_slots, model_draw_color);
+        MenuDraw_SetGsRegister(GS_REG_TEX1_1, 0);
     }
 
     full_packet = MenuDraw_NextPacket();
@@ -3616,7 +3888,7 @@ static void Menu_UpdateEquip(void) {
     } else {
         definition = &item_level_defs[CURRENT_ITEM->item_number];
     }
-    if (detail_panel_open != 0) {
+    if (detail_panel_open) {
         
         // @sorrrow
         MenuDraw_SetGsRegister(GS_REG_ZBUF_1, 0x10A000118ULL);
@@ -3926,6 +4198,25 @@ static void Menu_UpdateEquip(void) {
         
         sceVu0ViewScreenMatrix(menu_view_screen_matrix, 512.0f, 1.0f, 0.5f, 2048.0f, 2048.0f, 0.0f, 16777215.0f, 1.0f, 65536.0f);
         if (grab_preview_alpha) Menu_FillScreen((u8)(grab_preview_alpha * 0x50));
+        
+        // equip desc
+        if (grab_preview_alpha > 0.001 && !detail_panel_open) {
+            desc_panel = &equip_a_parts[0];
+            desc_text_color = panel_text_color;
+            SET_BLEND(desc_panel->blend_mode);
+            MenuSprite_Draw(
+                (int)desc_panel,
+                desc_panel->handler_index + 1000,
+                0,
+                (int)(desc_panel->alpha * grab_preview_alpha)
+            );
+            SET_BLEND(0);
+            desc_text_color.alpha = (u8)(0x80 * grab_preview_alpha);
+            MenuText_SetColor(desc_text_color);
+            Menu_DrawEquipItemText(MSG_ITEM_TEXT_FIRST);
+            MenuText_SetColor(menu_draw_color);
+        }
+        
         EntityMath_LerpVector(
             model_pos,
             equip_item_model_position,
@@ -3939,10 +4230,12 @@ static void Menu_UpdateEquip(void) {
     sceVu0TransMatrix(item_matrix, item_matrix, model_pos);
     
     fix_herbal_liquid = (CURRENT_ITEM->item_number == ITEM_HERBAL_LIQUID);
+    fix_equip_spell |= !Menu_IsEquipSlotFilled(index, CURRENT_ITEM->group);
     DRAW_ITEM_MODEL(item_matrix);
+    MenuDraw_SetGsRegister(GS_REG_ALPHA_2, 0x44);
     fix_herbal_liquid = false;
     fix_equip_spell = false;
-        
+    
     sceVu0ViewScreenMatrix(menu_view_screen_matrix, 512.0f, 1.0f, 1.0f, 2048.0f, 2048.0f, 0.0f, 16777215.0f, 1.0f, 65536.0f);
     
     if (detail_panel_open && Menu_IsEquipSlotFilled(index, CURRENT_ITEM->group) &&
@@ -4952,7 +5245,7 @@ static void Menu_UpdateVisibleItem(HandlerContext *context) {
     fix_herbal_liquid = (owned_list_current[0]->item_number == ITEM_HERBAL_LIQUID);
     Menu_DrawItemModel(local);
     fix_herbal_liquid = false;
-
+    
     if ((menu_buttons & PAD_TRIANGLE) && menu_input_enabled != 0 && Menu_IsEquipSlotFilled(record, owned_list_current[0]->group)) {
         Sound_PlayMenu(1);
         if (detail_panel_open == 0) {

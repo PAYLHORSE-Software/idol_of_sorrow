@@ -3,8 +3,9 @@
 #include <libvu0.h>
 #include <math.h>
 #include "math/vu0.h"
+#include "sorrow.h"
 
-static LinkedPoint *linked_point_heads[2]; /* 0x4470C8 two active lists */
+LinkedPoint *linked_point_heads[2]; /* 0x4470C8 two active lists */
 static LinkedPoint *linked_point_free;     /* 0x4470D0 free list */
 
 static LinkedPoint *LinkedPoint_TakeFree(void);
@@ -65,6 +66,11 @@ int LinkedPoint_Allocate(f32 duration, void *start, void *end, u8 kind_a, int ki
     point->duration = duration;
     point->position.w = 1.0f / duration;
     point->progress_scale = 1.0f / (duration * duration);
+    
+    // @sorrow :Timestep
+    simul_state.prev_light_colours[point->handle] = point->target;
+    simul_state.render_light_colours[point->handle] = point->target;
+    
     return point->handle;
 }
 

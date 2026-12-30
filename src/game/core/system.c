@@ -24,6 +24,45 @@
 #include "sound/sound.h"
 #include "sound/sound_game.h"
 
+__asm__(
+    ".section .data,\"aw\"\n"
+    ".balign 16\n"
+    ".globl game_dbuff\n"
+    ".type game_dbuff, @object\n"
+    "game_dbuff:\n"
+    ".space 96, 0\n"
+    ".globl game_dbuff_draw0\n"
+    ".type game_dbuff_draw0, @object\n"
+    "game_dbuff_draw0:\n"
+    ".size game_dbuff_draw0, 128\n"
+    ".space 160, 0\n"
+    ".globl game_dbuff_clear_color\n"
+    ".type game_dbuff_clear_color, @object\n"
+    "game_dbuff_clear_color:\n"
+    ".size game_dbuff_clear_color, 8\n"
+    ".space 80, 0\n"
+    ".globl game_dbuff_draw1\n"
+    ".type game_dbuff_draw1, @object\n"
+    "game_dbuff_draw1:\n"
+    ".size game_dbuff_draw1, 128\n"
+    ".space 224, 0\n"
+    ".size game_dbuff, . - game_dbuff\n"
+    ".balign 16\n"
+    ".globl game_dbuff_context2\n"
+    ".type game_dbuff_context2, @object\n"
+    "game_dbuff_context2:\n"
+    ".space 256, 0\n"
+    ".globl game_dbuff_context2_clear_color\n"
+    ".type game_dbuff_context2_clear_color, @object\n"
+    "game_dbuff_context2_clear_color:\n"
+    ".size game_dbuff_context2_clear_color, 8\n"
+    ".space 304, 0\n"
+    ".size game_dbuff_context2, . - game_dbuff_context2\n"
+    ".previous\n"
+);
+GsRegisterPair frame_dispfb_regs __attribute__((aligned(16)));
+GsRegisterPair frame_display_regs __attribute__((aligned(16)));
+
 /* The opening movie's per-frame callback (given to Movie_Play by Movie_PlayOpening): polls the controller
    and returns TRUE, ending the movie, when START is pressed. */
 static int Movie_PollSkip(void) {

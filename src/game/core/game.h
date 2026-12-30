@@ -135,6 +135,8 @@ typedef struct {
     void *facing_item;              /* 0x58 the ItemNode (model/model.h) in front of the player, NULL: none (Interact_FindTarget) */
 } EventRunner;
 
+extern EventRunner view_ray_status;
+
 /* an event MapObject_OpenChestOnSignal hands to MapObject_UpdateClosedChest */
 typedef struct {
     char pad00[0x10];
@@ -402,10 +404,17 @@ typedef struct {
     f32 color[4];                   /* 0x10 */
 } PoolPartPoint;
 
+// @sorrow
+typedef enum {
+    POOL_STRIP_REVERSE_WINDING = 0x02,
+} PoolPartMaterialFlags;
+
 /* what a PoolPart draws with: the first of its strips; each strip's points follow it, then the next strip */
 typedef struct {
     u16 point_count;                /* 0x00 */
-    char pad02[0x02];
+    // char pad02[0x02];
+    // @sorrow: not just padding after all
+    u16 flags;
     u16 alpha_2;                    /* 0x04 the value of GS ALPHA_2 */
     u16 prim;                       /* 0x06 GS PRIM bits */
     u64 tex0;                       /* 0x08 GS TEX0, set from the texture header's before the part is drawn */
@@ -558,7 +567,7 @@ typedef struct {
 } PoolPartFlatStrip;
 
 /* what PoolSlot_LoadGroup is handed: a part file and the texture its parts are drawn with */
-typedef struct {
+typedef struct __attribute__((aligned(16))) {
     PoolPartFile *file;             /* 0x00 */
     void *texture;                  /* 0x04 a TextureHeader (gfx/texture.h) */
 } PoolPartSource;
@@ -655,8 +664,8 @@ extern int suspended_updates[3];
 extern s32 save_area_name_id[];
 
 /* data still in asm */
-extern float view_ray_previous_direction[];
-extern float view_ray_length[];
+// extern float view_ray_previous_direction[];
+// extern float view_ray_length[];
 extern s64 game_dbuff_clear_color[];
 extern s64 game_dbuff_context2_clear_color[];
 extern const DefinitionByteSet initial_trade_stock_1;

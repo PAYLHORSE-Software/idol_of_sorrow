@@ -32,6 +32,8 @@ static char map_gold_texture[0x2000];           /* 0x5B9E80 item/i0000.tx2 */
 static char map_gold_model[0x2000];             /* 0x5BBE80 item/i0000.om2 */
 static char map_actor_matrices[2][MAP_ACTOR_COUNT][0x80]; /* 0x5BDE80 */
 
+s32 map_actor_drop_counts[2] __attribute__((aligned(8)));
+
 /* Clears the map actors and loads their model (item/i0000.om2) and texture (item/i0000.tx2). */
 void Gold_Init(void) {
     int file;

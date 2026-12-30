@@ -94,6 +94,9 @@ void Model_UpdateSkinnedBonePoints(ModelInstance *) __asm__("Model_UpdateSkinned
 #define MODEL_BUILD_DRAW_MATRICES(model, normal_src, light_src, normal_dest, light_dest) \
     ((int (*)(ModelInstance *, s32, s32, void *, void *))ModelMatrix_BuildDrawMatrices)(model, normal_src, light_src, normal_dest, light_dest)
 
+int shared_texture_packet_sent[2] __attribute__((aligned(16)));
+int screen_uv_frame_copy __attribute__((aligned(4)));
+
 /* Multiply the matrices of a part's children by the part's own matrix. */
 void Model_MultiplyChildMatrices(ModelPart *part) {
     register ModelPart *matrix asm("$2"); // match: the game keeps the matrix address in $2
@@ -223,7 +226,7 @@ void Model_DrawSkinned(ModelInstance *model) {
     u32 word;
     f32 pitch;
     f32 yaw;
-    u8 use_interp;
+    bool use_interp;
     ModelInstance* interp_target;
     f32* source;
     f32 render_matrix[16] __attribute__((aligned(16)));
@@ -289,7 +292,11 @@ void Model_DrawSkinned(ModelInstance *model) {
     light_out_b = packet + 0x10;
     for (i = 0; i < model->hit_count; i++) {
         *(u_long128 *)light_out = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].position;
-        *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+        // *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+        
+        // @sorrow :Timestep point lights
+        *(u_long128*)light_out_b = *(u_long128*)&simul_state.render_light_colours[model->hit_handles[i]];
+        
         light_out_b += 4;
         ((f32 *)light_out)[3] = LINKED_POINT_LIGHTS[model->hit_handles[i]].progress_scale;
         light_out += 4;
@@ -431,7 +438,11 @@ void Model_DrawSkinnedTwoPass(ModelInstance *model) {
     light_out_b = packet + 0x10;
     for (i = 0; i < model->hit_count; i++) {
         *(u_long128 *)light_out = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].position;
-        *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+        // *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+        
+        // @sorrow :Timestep point lights
+        *(u_long128*)light_out_b = *(u_long128*)&simul_state.render_light_colours[model->hit_handles[i]];
+        
         light_out_b += 4;
         ((f32 *)light_out)[3] = LINKED_POINT_LIGHTS[model->hit_handles[i]].progress_scale;
         light_out += 4;
@@ -851,6 +862,8 @@ void Model_DrawPosed(ModelInstance *model) {
     s32 j;
     u32 word;
     f32 unused[4];
+    bool use_interp;
+    f32 render_matrix[16] __attribute__((aligned(16)));
     
     if (model->parts != NULL && model->part_count != 0) {
         MODEL_BUILD_DRAW_MATRICES(model, model->light_block, model->light_block + 0x40, matrix_a, matrix_b);
@@ -891,7 +904,11 @@ void Model_DrawPosed(ModelInstance *model) {
         light_out_b = packet + 0x10;
         for (i = 0; i < model->hit_count; i++) {
             *(u_long128 *)light_out = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].position;
-            *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+            // *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+            
+            // @sorrow :Timestep point lights
+            *(u_long128*)light_out_b = *(u_long128*)&simul_state.render_light_colours[model->hit_handles[i]];
+            
             light_out_b += 4;
             ((f32 *)light_out)[3] = LINKED_POINT_LIGHTS[model->hit_handles[i]].progress_scale;
             light_out += 4;
@@ -912,6 +929,8 @@ void Model_DrawPosed(ModelInstance *model) {
             ((u_long128 *)packet)[1] = *(u_long128 *)model->found_record;
         }
         part = model->parts;
+        use_interp = build_model_interp_matrix(model, simul_state.frame_alpha);
+        build_root_interp_matrix(render_matrix, model);
         for (i = 0; i < model->part_count; i++, part++) {
             if (MODEL_PART_FLAG_WORD(part) & MODEL_PART_BIT40) {
                 continue;
@@ -921,7 +940,15 @@ void Model_DrawPosed(ModelInstance *model) {
             *packet = 0x10000005;
             packet += 7;
             *packet++ = 0x6C040004;
-            Matrix_Multiply(packet, model->model_matrix, part);
+            
+            // @sorrow :Timestep
+            // Matrix_Multiply(packet, model->model_matrix, part);
+            Matrix_Multiply(
+                packet,
+                render_matrix,
+                (use_interp) ? simul_state.model_matrices[i] : part
+            );
+            
             packet += 0x10;
             data = (ModelPartData *)(u32)part->data_addr;
             for (j = 0; j < part->data_count; j++) {
@@ -993,7 +1020,11 @@ void Model_DrawPosedPrebuilt(ModelInstance *model) {
         light_out_b = packet + 0x10;
         for (i = 0; i < model->hit_count; i++) {
             *(u_long128 *)light_out = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].position;
-            *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+            // *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+            
+            // @sorrow :Timestep point lights
+            *(u_long128*)light_out_b = *(u_long128*)&simul_state.render_light_colours[model->hit_handles[i]];
+            
             light_out_b += 4;
             ((f32 *)light_out)[3] = LINKED_POINT_LIGHTS[model->hit_handles[i]].progress_scale;
             light_out += 4;
@@ -1056,6 +1087,7 @@ void Model_DrawPosedDepthByPart(ModelInstance *model) {
     s32 i;
     s32 j;
     u32 word;
+    bool use_interp;
 
     if (model->parts != NULL && model->part_count != 0) {
         MODEL_BUILD_DRAW_MATRICES(model, model->light_block, model->light_block + 0x40, matrix_a, matrix_b);
@@ -1096,7 +1128,11 @@ void Model_DrawPosedDepthByPart(ModelInstance *model) {
         light_out_b = packet + 0x10;
         for (i = 0; i < model->hit_count; i++) {
             *(u_long128 *)light_out = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].position;
-            *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+            // *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+            
+            // @sorrow :Timestep point lights
+            *(u_long128*)light_out_b = *(u_long128*)&simul_state.render_light_colours[model->hit_handles[i]];
+            
             light_out_b += 4;
             ((f32 *)light_out)[3] = LINKED_POINT_LIGHTS[model->hit_handles[i]].progress_scale;
             light_out += 4;
@@ -1117,6 +1153,7 @@ void Model_DrawPosedDepthByPart(ModelInstance *model) {
             ((u_long128 *)packet)[1] = *(u_long128 *)model->found_record;
         }
         Packet_AppendToChain(packet_start, Packet_Alloc(1)); /* the packet ends where the next one would start */
+        use_interp = build_model_interp_matrix(model, simul_state.frame_alpha);
         part = model->parts;
         for (i = 0; i < model->part_count; i++, part++) {
             if (MODEL_PART_FLAG_WORD(part) & MODEL_PART_BIT40) {
@@ -1138,7 +1175,15 @@ void Model_DrawPosedDepthByPart(ModelInstance *model) {
             *packet = 0x10000005;
             packet += 7;
             *packet++ = 0x6C040004;
-            Matrix_Multiply(packet, model->model_matrix, part);
+            
+            // @sorrow :Timestep
+            // Matrix_Multiply(packet, model->model_matrix, part);
+            Matrix_Multiply(
+                packet,
+                model->model_matrix,
+                (use_interp) ? simul_state.model_matrices[i] : part
+            );
+            
             packet += 0x10;
             data = (ModelPartData *)(u32)part->data_addr;
             for (j = 0; j < part->data_count; j++) {
@@ -1168,7 +1213,8 @@ void Model_DrawPosedWithAlpha(ModelInstance *model) {
     s32 i;
     s32 j;
     u32 word;
-    u8 use_interp;
+    bool use_interp;
+    f32 render_matrix[16] __attribute__((aligned(16)));
     
     ModelPartData* part_data;
     u32 prim;
@@ -1214,7 +1260,11 @@ void Model_DrawPosedWithAlpha(ModelInstance *model) {
         light_out_b = packet + 0x10;
         for (i = 0; i < model->hit_count; i++) {
             *(u_long128 *)light_out = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].position;
-            *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+            // *(u_long128 *)light_out_b = *(u_long128 *)LINKED_POINT_LIGHTS[model->hit_handles[i]].target;
+            
+            // @sorrow :Timestep point lights
+            *(u_long128*)light_out_b = *(u_long128*)&simul_state.render_light_colours[model->hit_handles[i]];
+            
             light_out_b += 4;
             ((f32 *)light_out)[3] = LINKED_POINT_LIGHTS[model->hit_handles[i]].progress_scale;
             light_out += 4;
@@ -1222,6 +1272,7 @@ void Model_DrawPosedWithAlpha(ModelInstance *model) {
         Packet_AppendToChain(packet_start, Packet_Alloc(1)); /* the packet ends where the next one would start */
         part = model->parts;
         use_interp = build_model_interp_matrix(model, simul_state.frame_alpha);
+        build_root_interp_matrix(render_matrix, model);
         for (i = 0; i < model->part_count; i++, part++) {
             if (MODEL_PART_FLAG_WORD(part) & MODEL_PART_BIT40) {
                 continue;
@@ -1278,8 +1329,8 @@ void Model_DrawPosedWithAlpha(ModelInstance *model) {
             // @sorrow :Timestep
             // Matrix_Multiply(packet, model->model_matrix, part);
             Matrix_Multiply(
-                packet, 
-                model->model_matrix, 
+                packet,
+                render_matrix,
                 (use_interp) ? simul_state.model_matrices[i] : part
             );
             

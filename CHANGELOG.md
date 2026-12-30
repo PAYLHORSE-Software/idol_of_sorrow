@@ -3,6 +3,58 @@
     <img align="right" height="112" src="res/living.png">
 </h2>
 
+### `1.0`
+_________________
+
+### Flicker Filter
+
+Experiencing blurry vision while playing King's Field? See your doctor in case it's a tumor, but check this first.
+
+### Previews Revisited
+
+Translucent items weren't being rendered correctly - it's been fixed with some additional code to catch those and adjust depth writes.
+
+<p float="left">
+  <img src="res/c10/herbal_liquid.png" width="160" />
+  <img src="res/c10/crystal_vial.png" width="160" />
+</p>
+
+The draw was also using what I'm quite certain are placeholders for it's three-point directional lighting:
+
+```c
+f32 menu_model_light_colors[16] = {
+    0.4f, 0.4f, 0.4f, 0.0f,
+    0.4f, 0.4f, 0.4f, 0.0f,
+    0.4f, 0.4f, 0.4f, 0.0f,
+    0.3f, 0.3f, 0.3f, 0.8f,
+};
+
+f32 menu_model_light_directions[16] = {
+    1.0f, 0.0f, 0.0f, 0.0f,
+    0.0f, 1.0f, 0.0f, 0.0f,
+    0.0f, 0.0f, 1.0f, 0.0f,
+    0.0f, 0.0f, 0.0f, 1.0f,
+};
+```
+
+If this was intentional then it may as well have been flat shaded, so the implementation was probably scrapped before this could be finalized. I used the game's default ambient light to inform replacement matrices, to stay on the safe side - with a touch of extra nuance which, if working as intended, you won't be able to notice.
+
+There was also a second texture-mapped pass over models for the player render (and, incidentally, in the `PoolPart_DrawTinted` variant used for flat sprites) that I somehow managed to overlook:
+
+<img src="res/c10/envmap.png" width="480"/>
+
+The final result is quite a departure from vanilla aesthetics, so it's configurable as "Menu Envmap" in the options.
+
+### Timestep Expansion
+
+Effects, script-driven movement and point light intensity now adhere to smooth interpolation at higher framerates.
+
+### Roadmap?
+
+It's done. Satisfaction guaranteed, or your bitcoins back.
+
+If there are changes to come besides fixes or a PS2 optimization pass, they'll probably be codebase related (more cleanup, fleshing out the GS interface, etc.), insofar as it's deemed worth pursuing.
+
 ### `0.9`
 _________________
 
@@ -40,7 +92,7 @@ Press **L3** + **R3** to access the Options Menu.
 
 The game now renders at maximum speed (60 FPS) by default.
 
-To go higher, simply increase 'NTSC Frame Rate' or equivalent in emulator options (Graphics > Advanced in PCSX2).
+To go higher, simply increase "NTSC Frame Rate" or equivalent in emulator options (Graphics > Advanced in PCSX2).
 
 Simulation advances independent of the renderer, at a fixed 29.97 Hz to match the game's original behavior.
 Remainders inform an interpolation between current and next state, a la [Gaffer's timestep](https://gafferongames.com/post/fix_your_timestep/).
@@ -67,13 +119,13 @@ The underlying implemention is also a little different. Classic and analog no lo
 
 An emulated USB Mouse (Controllers > USB Port in PCSX2) can also be used to control the camera. Keyboard input hasn't been fully implemented yet, but until then you can always hook one up through controller bindings.
 
-This should be reserved for using the freecam or doing exploratory stuff: don't be tempted into using them otherwise, unless you'd rather turn your game into King's Field: Modern Warfare.
+This should be reserved for using the freecam or doing exploratory stuff. Don't be tempted into using them otherwise, unless you'd rather turn your game into King's Field: Modern Warfare.
 
 The IOP modules used (`usbd.irx`, `ps2mouse.irx`, `ps2kybd.irx`) are sourced from [PS2SDK](https://github.com/ps2dev/ps2sdk).
 
 ### Free Camera
 
-Speaking of, this was leftover code for something referred to, at least, as a 'FreeCamera' mode.
+Speaking of, this was leftover code for something referred to, at least, as a "FreeCamera" mode.
 
 <img src="res/c09/original_freecam.png" width="480"/>
 

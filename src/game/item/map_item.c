@@ -51,6 +51,14 @@ static f32 pickup_start_rotation[4];                   /* 0x5B60D0 its rotation 
 static f32 pickup_target_position[4];                   /* 0x5B60E0 where it is being taken to */
 static f32 pickup_velocity[4];                   /* 0x5B60F0 its speed */
 
+s32 map_fixed_item_counts[2] __attribute__((aligned(16)));
+s32 pickup_no_put_back __attribute__((aligned(8)));
+f32 pickup_pose_scale __attribute__((aligned(4)));
+s32 pickup_step __attribute__((aligned(4)));
+f32 pickup_view_pitch __attribute__((aligned(8)));
+int pickup_move_frames __attribute__((aligned(4)));
+int pickup_frames_left __attribute__((aligned(16)));
+
 /* Resets the item code: no items lying about, none being picked up, both map slots' tables cleared; and
    every item definition whose state is 0 gets 1. */
 void MapItem_Init(void) {
@@ -529,6 +537,10 @@ void MapItem_DrawAll(int with_picked) {
         }
         Vector_Scale(scale, &node->model->scale_x, 1.0f);
         ModelMatrix_Build(node->model, &node->model->position, &node->model->rotation, scale);
+        
+        // @sorrow :Timestep
+        build_root_interp_matrix(node->model->model_matrix, node->model);
+        
         part = node->model->parts;
         count = node->model->part_count;
         for (i = 0; i < count; i++, part++) {

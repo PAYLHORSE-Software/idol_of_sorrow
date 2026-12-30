@@ -144,6 +144,16 @@ int Title_Init(void) {
     Title_LoadTexture("title\\itimaie_01.tm2", TITLE_TEXTURE_PICTURE_MIDDLE);
     Title_LoadTexture("title\\itimaie_02.tm2", TITLE_TEXTURE_PICTURE_RIGHT);
     Title_LoadTexture("title\\logo2.tm2", TITLE_TEXTURE_LOGO2);
+    
+    // @sorrow
+    MenuFile_Load("font.tmr", font_buffer);
+    menu_font_texture.header = root_font_header(font_buffer);
+    MenuTexture_GetRegisters(
+        menu_font_texture.header,
+        &menu_font_texture.tex0,
+        &menu_font_texture.trailer
+    );
+    
     Texture_SendTexFlush();
     return 0;
 }
@@ -342,7 +352,6 @@ int Title_InitPressStart(void) {
     Title_SetSprite(TITLE_TEXTURE_PICTURE_LEFT, -0x140, -0xE0, 0x100, 0x200, &picture_left_sprite, &picture_left_track);
     Title_SetSprite(TITLE_TEXTURE_PICTURE_MIDDLE, -0x40, -0xE0, 0x100, 0x200, &picture_middle_sprite, &picture_middle_track);
     Title_SetSprite(TITLE_TEXTURE_PICTURE_RIGHT, 0xC0, -0xE0, 0x80, 0x200, &picture_right_sprite, &picture_right_track);
-    MenuFile_Load("font.tmr", font_buffer);
     press_start_fading_out = FALSE;
     Title_PlayMusic();
     return 0;
@@ -415,14 +424,6 @@ int Title_InitMenu(void) {
     Pad_Update();
     Pad_GetReport(0, 0);
     
-    // @sorrow
-    menu_font_texture.header = root_font_header(font_buffer);
-    MenuTexture_GetRegisters(
-        menu_font_texture.header,
-        &menu_font_texture.tex0,
-        &menu_font_texture.trailer
-    );
-    
     return 0;
 }
 
@@ -490,7 +491,8 @@ int Title_UpdateMenu(void) {
         &menu_font_texture.trailer
     );
     Texture_SendTexFlush();
-    // MenuDraw_SetGsRegister(GS_REG_ALPHA_1, ((GSR){.alpha = {.b=1, .c=0, .d=1}}).value);
+    
+    MenuDraw_SetGsRegister(GS_REG_ALPHA_1, GS_ALPHA_BLEND_NORMAL);
     
     menu_draw_color.red = 0x00;
     menu_draw_color.green = 0x00;
@@ -506,6 +508,8 @@ int Title_UpdateMenu(void) {
     MenuText_SetPen(screen_pos_gpw(577, 27));
     encode_string(sorrow_info, SORROW_VERSIONINFO);
     MenuText_DrawWrapped(sorrow_info, 32);
+    
+    MenuDraw_SetGsRegister(GS_REG_ALPHA_1, GS_ALPHA_BLEND_ADD);
     
     menu_draw_color.red = 0x1D;
     menu_draw_color.green = 0x1D;

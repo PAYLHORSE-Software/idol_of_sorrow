@@ -2670,7 +2670,7 @@ f32 EntityCollision_DistanceToGround(f32 *point) {
         if (slot->loaded != 0) {
             record = (MapRecord *)slot->records;
             record_count = slot->header->record_count;
-            model = map_slot_record_models[current_map_slot == map ? 0 : 22];
+            model = (ModelInstanceBlock*)map_slot_memory[current_map_slot != map].record_models;
             for (i = 0; i < record_count; i++, model++, record++) {
                 if (record->collision_mesh_index == 0xFFFF) {
                     continue;

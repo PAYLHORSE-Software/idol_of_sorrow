@@ -1,6 +1,7 @@
 PS2_ISO :: struct {
     
     elf: [] u8;
+    op_pss: [] u8;
     game_dat: PS2_DAT;
     append_size: s64;
 }
@@ -221,6 +222,12 @@ parse_ps2_iso :: (iso_file: string) -> PS2_ISO {
             kf4dat_lba = record.data_lba;
         }
         
+        if filename == "KF4OP.PSS;1" {
+            
+            output.op_pss.data = resolve_lba(record.data_lba);
+            output.op_pss.count = record.data_size;
+        }
+        
         cursor += record.record_length;
     }
     
@@ -269,7 +276,7 @@ parse_ps2_iso :: (iso_file: string) -> PS2_ISO {
     //
     
     cursor = resolve_lba(kf4dat_lba);
-    dat_header := cursor.(*DAT_Header);    
+    dat_header := cursor.(*DAT_Header);
     
     cursor += size_of(DAT_Header);
     cursor += 56; // XXX
@@ -283,11 +290,11 @@ parse_ps2_iso :: (iso_file: string) -> PS2_ISO {
         // msg(.NOTE, name_str);
         
         // @@ write out
-        // if contains(name_str, "select/i0023.mod") {
+        // if contains(name_str, "select/i0110.mod") {
         //     out: string;
         //     out.data = resolve_lba(kf4dat_lba) + entry.dat_offset;
         //     out.count = entry.padded_size;
-        //     write_entire_file("../pack/i0023.mod", out);
+        //     write_entire_file("../pack/i0110.mod", out);
         //     msg(.WARN, "<< %", name_str);
         // }
         

@@ -1114,6 +1114,8 @@ void Effect_PrepareSubtractiveDrawOnTop(ModelInstance *model);
 void Effect_PrepareBlendedDrawOnTop(ModelInstance *model);
 void Effect_PrepareCutoutDrawOnTop(ModelInstance *model);
 
+void Effect_BuildInterpMatrix(f32* dest, ModelInstance* model);
+
 /* effect/effect_kinds_a.c */
 void EffectIdle_Start(EffectActor *effect, EffectSlot *spawn_slot);
 void EffectIdle_Update(EffectActor *effect);

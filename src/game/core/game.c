@@ -43,6 +43,9 @@ static int wobble_grid_previous[8][11][2];     /* 0x467C00 the points of the fra
 static float wobble_grid_forces[8][11][2];   /* 0x467EC0 the force on each point */
 static int fade_color[3];            /* 0x468180 the fade colour */
 
+int fade_frames_left __attribute__((aligned(16)));
+int fade_frames __attribute__((aligned(4)));
+
 static int Game_GetObjectBit(int map, int entry, int bit);
 static void Game_SetObjectBit(int map, int entry, int bit, int value);
 
@@ -1374,8 +1377,8 @@ void Game_ShiftScreenByViewTurn(void) {
 
     sceVu0MulMatrix(view_matrix, world_screen_matrix, identity_matrix);
     Vu0_LoadMatrix(view_matrix);
-    Vector_Scale(scaled_vector, view_ray_previous_direction, 1000.0f);
-    Vector_Add(scaled_vector, scaled_vector, view_ray_previous_direction - 4);
+    Vector_Scale(scaled_vector, view_ray_status.prev_view_direction, 1000.0f);
+    Vector_Add(scaled_vector, scaled_vector, view_ray_status.prev_view_origin);
     scaled_vector[3] = 1.0f;
     Vu0_ProjectToScreen(screen_xy, scaled_vector);
 
@@ -1399,7 +1402,7 @@ void Game_ShiftScreenByViewTurn(void) {
     } else if (offset_y < -0x80) {
         offset_y = -0x80;
     }
-    if (view_ray_length[0] < 125.0f) {
+    if (view_ray_status.view_distance < 125.0f) {
         offset_y = 0;
     }
 

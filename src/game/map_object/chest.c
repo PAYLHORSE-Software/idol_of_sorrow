@@ -25,7 +25,7 @@ void MapObject_UpdateItemHolder(MapObject *object) {
     if (object->work[0] > 0) {
         object->work[0]--;
     }
-    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && faced_object[0] == object) {
+    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && view_ray_status.current == object) {
         if (object->source->kind_param_0 != 0 && !(object->state_flags & MAP_OBJECT_EMPTIED)) {
             object->model->update_bone_points(object->model);
             MapItem_StartPickup(MapItem_PutOutForObject(
@@ -114,7 +114,7 @@ void MapObject_UpdateClosedChest(MapObject *object) {
     if (work[1] > 0) {
         work[1]--;
     }
-    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && faced_object[0] == object) {
+    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && view_ray_status.current == object) {
         source = object->source;
         key = ((MapObjectUnk08Words *)source)->kind_param_1;
         if (key != 0) {
@@ -182,7 +182,7 @@ void MapObject_UpdateOpenChest(MapObject *object) {
     if (work[1] > 0) {
         work[1]--;
     }
-    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && faced_object[0] == object) {
+    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && view_ray_status.current == object) {
         if (!(object->state_flags & MAP_OBJECT_EMPTIED) &&
             ((source = MAP_OBJECT_WORDS(object))->kind_param_0 != 0 || source->kind_param_2 != 0)) {
             pickup = MapItem_FindForObject((int)object);

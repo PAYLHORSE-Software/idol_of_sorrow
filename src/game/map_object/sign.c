@@ -31,7 +31,7 @@ void MapObject_StartExaminable(MapObject *object) {
 void MapObject_UpdateExaminable(MapObject *object) {
     MapObject *used;
 
-    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && (used = faced_object[0]) == object) {
+    if (GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object && (used = view_ray_status.current) == object) {
         if (used->work[0] != 0) {
             MAP_OBJECT_BYTES(used)->step = EXAMINABLE_STEP_SHOW_SIGN;
         } else {

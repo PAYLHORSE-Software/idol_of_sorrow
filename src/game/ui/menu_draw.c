@@ -107,19 +107,46 @@ static s32 heap_top;                /* 0x44734C where the next block of the menu
 // static u32 long_text_packets[2][0x3700]; /* 0x5DDF00 the two packet buffers of the long text drawers */
 static u32 long_text_packets[2][0x3700] __attribute__((aligned(16)));
 
+__asm__(
+    ".section .data,\"aw\"\n"
+    ".balign 16\n"
+    ".globl menu_font_page_tex0\n"
+    ".type menu_font_page_tex0, @object\n"
+    "menu_font_page_tex0:\n"
+    ".long menu_font_texture, menu_font_second_tex0\n"
+    ".size menu_font_page_tex0, . - menu_font_page_tex0\n"
+    ".previous\n"
+);
+
 /* 0x428BD0 the matrix the menu model drawer multiplies the light by */
-f32 menu_model_light_colors[16] = {
-    0.4f, 0.4f, 0.4f, 0.0f,
-    0.4f, 0.4f, 0.4f, 0.0f,
-    0.4f, 0.4f, 0.4f, 0.0f,
-    0.3f, 0.3f, 0.3f, 0.8f,
-};
+// f32 menu_model_light_colors[16] = {
+//     0.4f, 0.4f, 0.4f, 0.0f,
+//     0.4f, 0.4f, 0.4f, 0.0f,
+//     0.4f, 0.4f, 0.4f, 0.0f,
+//     0.3f, 0.3f, 0.3f, 0.8f,
+// };
 
 /* 0x428C10 the identity matrix the model drawer uses as it is */
-f32 menu_model_light_directions[16] = {
-    1.0f, 0.0f, 0.0f, 0.0f,
-    0.0f, 1.0f, 0.0f, 0.0f,
-    0.0f, 0.0f, 1.0f, 0.0f,
+// f32 menu_model_light_directions[16] = {
+//     1.0f, 0.0f, 0.0f, 0.0f,
+//     0.0f, 1.0f, 0.0f, 0.0f,
+//     0.0f, 0.0f, 1.0f, 0.0f,
+//     0.0f, 0.0f, 0.0f, 1.0f,
+// };
+
+// 
+// @sorrow
+// 
+// I think it's safe to assume the matrices above are placeholders.
+// Difficult to guess how From intended to do lighting here...
+// :MenuModelLighting
+// 
+
+f32 menu_model_light_colors[16];
+f32 menu_model_light_directions[16] __attribute__((aligned(16))) = {
+    -0.25f, 0.6f, 0.25f, 0.0f,
+    0.35f, -0.8f, -0.35f, 0.0f,
+    -0.6f, 0.0f, -0.6f, 0.0f,
     0.0f, 0.0f, 0.0f, 1.0f,
 };
 
@@ -356,7 +383,7 @@ asm(".globl menu_font_second_tex0\nmenu_font_second_tex0 = menu_font_texture + 8
 static u64 menu_font_texture_pad __attribute__((section(".data"))) = 0;
 
 /* 0x42A8F0 the 32 pool slots, chained into a free list through their next pointers */
-PoolSlot pool_slots[32] = { { 0 } };
+PoolSlot pool_slots[32] __attribute__((aligned(16))) = { { 0 } };
 
 /* 0x42B6F0 0x50 zero bytes after the pool the code never refers to */
 static PoolPart pool_slots_tail_pad = { 0 };
@@ -365,10 +392,10 @@ static PoolPart pool_slots_tail_pad = { 0 };
 void *pool_slot_buffer_table[8] = { 0 };
 
 /* 0x42B760 the slot-shaped buffer pool_slot_buffer_table points at */
-char pool_slot_spare_buffer[0x70] = { 0 };
+char pool_slot_spare_buffer[0x70] __attribute__((aligned(16))) = { 0 };
 
 /* 0x42B7D0 the view-to-screen matrix the model drawer fills in */
-f32 menu_view_screen_matrix[16] = { 0 };
+f32 menu_view_screen_matrix[16] __attribute__((aligned(16))) = { 0 };
 
 /* the two packet buffers in the scratchpad */
 #define PACKET_BUFFER_0 ((void *)((char *)POOL_DRAW_SCRATCH + 0x800))
@@ -762,7 +789,7 @@ void MenuDraw_Bar(MenuCursorBar *bar) {
     sprite.prim = 0x46;
     sprite.rgba[0] = rect->red;
     sprite.rgba[1] = rect->green;
-    sprite.rgba[2] = rect->blue + 0x40;
+    sprite.rgba[2] = rect->blue + 0x20;
     sprite.rgba[3] = rect->alpha;
     memcpy(&sprite.vertex[0], &rect->first, 8);
     memcpy(&sprite.vertex[1], &rect->second, 8);
@@ -2273,6 +2300,7 @@ s32 PoolNodeFile_Relocate(RelocFile *file) {
    points, then sends each strip to the GS as it stands, its registers first, with the colour on every
    point, and, when the strip has a second texture (PoolPartMaterial.second_tex0), the same strip again with that texture and the
    points' normals as texture coordinates. Last a packet that sets ALPHA_1. */
+// XXX
 void PoolPart_DrawTinted(PoolPart *part, s32 parent, RenderSlotArg color) {
     PoolDrawScratch *scratch = POOL_DRAW_SCRATCH;
     PoolDrawScratch *again;
@@ -2458,33 +2486,35 @@ void PoolPart_DrawTinted(PoolPart *part, s32 parent, RenderSlotArg color) {
     send_packet(scratch->packet, scratch->packet_size);
 }
 
-// @sorrow: restored lighting, alpha modulation
-
-static f32 MenuLight_Clamp(f32 value) {
-    if (value < 0.0f)
-        return 0.0f;
-
-    if (value > 1.0f)
-        return 1.0f;
-
-    return value;
-}
+// @TODO(payl) :GS
+#define GIF_PACKED_XYZ_ADC 0x8000
 
 /* Draws a part: turns its points into screen points, then sends each strip to the GS as it stands,
    its registers first, and last a packet that sets ALPHA_1. */
+// @sorrow: restored lighting, alpha modulation, environment mapping
 void PoolPart_Draw(PoolPart *part, s32 parent, u8 alpha) {
     PoolDrawScratch *scratch = POOL_DRAW_SCRATCH;
     f32 unit[16] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
     s32 source;
     s32 target;
     
-    f32 *normal;
-    f32 *color;
+    f32* normal;
+    f32* color;
     f32 intensity[3];
     f32 lighting;
     s32 channel;
-    s32 light;
-
+    s32 light_index;
+    f32 light_scale;
+    
+    PoolPartMaterial* material;
+    GS_PRMODE prmode;
+    u8 blend_mode;
+    bool reverse_winding;
+    bool depth_only;
+    bool transparent;
+    bool alpha_clip;
+    u64 env_tex0;
+    
     scratch->unity_color_scale[0] = 128.0f;
     scratch->unity_color_scale[1] = 128.0f;
     scratch->unity_color_scale[2] = 128.0f;
@@ -2504,7 +2534,8 @@ void PoolPart_Draw(PoolPart *part, s32 parent, u8 alpha) {
     sceVu0TransMatrix(scratch->world, scratch->world, part->position);
     sceVu0MulMatrix(scratch->world, (void *)parent, scratch->world);
     sceVu0MulMatrix(scratch->screen, menu_view_screen_matrix, scratch->world);
-    sceVu0MulMatrix(scratch->light, scratch->world, menu_model_light_directions);
+    // sceVu0MulMatrix(scratch->light, scratch->world, menu_model_light_directions);
+    sceVu0MulMatrix(scratch->light, menu_model_light_directions, scratch->world);
     
     Vu0_LoadVf12ToVf15(scratch->world);
     Vu0_LoadVf1ToVf4(scratch->screen);
@@ -2519,7 +2550,12 @@ void PoolPart_Draw(PoolPart *part, s32 parent, u8 alpha) {
         Vu0_TransformToScreen(target, source);
     }
     /* match: the normals are transformed, and vf5 to vf11 loaded above, though nothing here uses them */
+    // @sorrow: use them!
     for (scratch->normal = 0; scratch->normal < scratch->normal_count; scratch->normal++) {
+        Vu0_TransformNormalClamped(
+            part->normals[scratch->normal],
+            scratch->work[scratch->normal]
+        );
         Vu0_TexCoordFromNormal(
             scratch->normal_index * 16 + (s32)scratch->normals,
             scratch->normal_index * 16 + (s32)part->normals
@@ -2539,18 +2575,14 @@ void PoolPart_Draw(PoolPart *part, s32 parent, u8 alpha) {
     // scratch->tex0 = scratch->strip_at->tex0; // match: the first strip's TEX0 serves every strip
     
     // @sorrow :Bugfix
-    scratch->tex0 = (scratch->strip_at->tex0 & ~(7ULL << 61)) | (1ULL << 61);
+    scratch->tex0 = (scratch->strip_at->tex0 & ~(7ULL << 61)) | (2ULL << 61);
     
     for (scratch->strip = 0; scratch->strip < scratch->strip_count; scratch->strip++) {
         
-        // @sorrow: XXX bandaid for occluded liquid
-        if (fix_herbal_liquid) {
-            if (scratch->strip == 3) {
-                scratch->strip_at = (PoolPartMaterial*)((u8*)part->material + 0xA60);
-            } else if (scratch->strip == 9) {
-                scratch->strip_at = (PoolPartMaterial*)((u8*)part->material + 0x2A0);
-            }
-        }
+        material = scratch->strip_at;
+        memcpy(&prmode, &material->prim, 2);
+        blend_mode = scratch->strip_at->alpha_2 & 0xFF;
+        reverse_winding = !!(scratch->strip_at->flags & POOL_STRIP_REVERSE_WINDING);
         
         scratch->cursor = MenuDraw_NextPacket();
         scratch->packet = scratch->cursor;
@@ -2579,7 +2611,40 @@ void PoolPart_Draw(PoolPart *part, s32 parent, u8 alpha) {
         *scratch->cursor++ = 0;
         *scratch->cursor++ = 0x43;
         *scratch->cursor++ = 0;
-        *scratch->cursor++ = 0x50000;
+        
+        color = material->points[0].color;
+        depth_only = !(color[0] + color[1] + color[2] + color[3]);
+        transparent = prmode.abe && !depth_only;
+        alpha_clip = transparent && (blend_mode == GS_ALPHA_BLEND_NORMAL) && (color[3] == 128);
+        
+        light_scale = 1;
+        
+        // @TODO(payl) :GS
+        if (alpha_clip) {
+            *scratch->cursor++ = ((GSR){.test = {
+                .ate   = 1,
+                .atst  = ATST_GREATER,
+                .afail = AFAIL_KEEP,
+                .zte   = 1,
+                .ztst  = ZTST_GEQUAL,
+            }}).value; // 0x5000D
+        } else if (transparent) {
+            *scratch->cursor++ = ((GSR){.test = {
+                .ate   = 1,
+                .atst  = ATST_NEVER,
+                .afail = AFAIL_FB_ONLY,
+                .zte   = 1,
+                .ztst  = ZTST_GEQUAL,
+            }}).value; // 0x51001
+            light_scale = 0.65;
+        } else {
+            *scratch->cursor++ = ((GSR){.test = {
+                .ate   = 0,
+                .zte   = 1,
+                .ztst  = ZTST_GEQUAL,
+            }}).value; // 0x50000
+        }
+        
         *scratch->cursor++ = 0;
         *scratch->cursor++ = 0x48;
         *scratch->cursor++ = 0;
@@ -2597,7 +2662,6 @@ void PoolPart_Draw(PoolPart *part, s32 parent, u8 alpha) {
             ((f32*)scratch->cursor)[0] = scratch->strip_point->tex_s;
             ((f32*)scratch->cursor)[1] = scratch->strip_point->tex_t;
             ((f32*)scratch->cursor)[2] = 1;
-            
             // __asm__ volatile("lqc2 $vf16, 0x0(%0)\n"
             //                  "vftoi0.xyzw $vf17, $vf16\n"
             //                  "sqc2 $vf17, 0x0(%1)\n"
@@ -2606,27 +2670,107 @@ void PoolPart_Draw(PoolPart *part, s32 parent, u8 alpha) {
             
             normal = part->normals[scratch->strip_point->normal];
             color = scratch->strip_point->color;
-            for (light = 0; light < 3; light++) {
-                intensity[light] = MenuLight_Clamp(
-                    normal[0] * scratch->light[light * 4 + 0] +
-                    normal[1] * scratch->light[light * 4 + 1] +
-                    normal[2] * scratch->light[light * 4 + 2]
+            if (fix_equip_spell) {
+                scratch->cursor[4] = 0x60;
+                scratch->cursor[5] = 0x60;
+                scratch->cursor[6] = 0x60;
+            } else {
+                Vu0_ApplyLightColours(
+                    scratch->work[scratch->strip_point->normal],
+                    scratch->strip_point->color,
+                    scratch->cursor + 4
                 );
             }
-            for (channel = 0; channel < 3; channel++) {
-                lighting = menu_model_light_colors[12 + channel];
-                for (light = 0; light < 3; light++) {
-                    lighting += intensity[light] * menu_model_light_colors[light * 4 + channel];
-                }
-                if (fix_equip_spell) lighting = 1;
-                scratch->cursor[4 + channel] = (u32)(color[channel] * MenuLight_Clamp(lighting));
-            }
             scratch->cursor[7] = ((u32)color[3] * alpha) >> 7;
+            
             __asm__ volatile("lq $9, 0x0(%0)\n"
                              "sq $9, 0x0(%1)\n"
-                             : : "r"(&scratch->screen_points[scratch->strip_point->point]), "r"(scratch->cursor + 8) : "$9");
+                             : : "r"(&scratch->screen_points[scratch->strip_point->point]), "r"(scratch->cursor + 8) : "$9", "memory");
             scratch->cursor += 12;
             scratch->strip_point++;
+        }
+        if (sorrow_options.menu_envmap && scratch->strip_at->second_tex0) {
+            scratch->strip_point = scratch->strip_at->points;
+            *scratch->cursor++ = scratch->reg_tag[0];
+            *scratch->cursor++ = scratch->reg_tag[1];
+            *scratch->cursor++ = scratch->reg_tag[2];
+            *scratch->cursor++ = scratch->reg_tag[3];
+            scratch->registers = (u64 *)scratch->cursor;
+            scratch->strip_start = scratch->strip_at;
+            ((PoolPartMaterialBits *)scratch->strip_start)->cld = 4; // match: as above
+            scratch->registers[0] = 0;
+            scratch->registers[1] = 0;
+            // scratch->registers[4] = scratch->strip_at->second_tex0 | GS_TEX0_TFX_DECAL;
+            
+            // @TODO(payl): :GS tex register
+            env_tex0 = (scratch->strip_at->second_tex0 & ~(7ULL << 61)) | (2ULL << 61) | GS_TEX0_TFX_DECAL;
+            scratch->registers[4] = env_tex0;
+            scratch->registers[5] = GS_REG_TEX0_2;
+            
+            scratch->registers[2] = 0x60;
+            scratch->registers[3] = GS_REG_TEX1_2;
+            scratch->registers[6] = 0;
+            scratch->registers[7] = GS_REG_CLAMP_2;
+            scratch->cursor += 0x10;
+            *((u64 *)scratch->cursor)++ = 4;
+            *((u64 *)scratch->cursor)++ = 0x1C;
+            // *((u64 *)scratch->cursor)++ = scratch->strip_at->second_tex0;
+            *((u64 *)scratch->cursor)++ = env_tex0;
+            *((u64 *)scratch->cursor)++ = GS_REG_TEX2_2;
+            
+            *((u64 *)scratch->cursor)++ = 9;
+            *scratch->cursor++ = GS_REG_ALPHA_2;
+            *scratch->cursor++ = 0;
+            
+            if (alpha_clip) {
+                *scratch->cursor++ = ((GSR){.test = {
+                    .ate   = 1,
+                    .atst  = ATST_GREATER,
+                    .afail = AFAIL_KEEP,
+                    .zte   = 1,
+                    .ztst  = ZTST_GEQUAL,
+                }}).value;
+            } else if (transparent) {
+                *scratch->cursor++ = ((GSR){.test = {
+                    .ate   = 1,
+                    .atst  = ATST_NEVER,
+                    .afail = AFAIL_FB_ONLY,
+                    .zte   = 1,
+                    .ztst  = ZTST_GEQUAL,
+                }}).value;
+                light_scale = 0.65;
+            } else {
+                *scratch->cursor++ = ((GSR){.test = {
+                    .ate   = 0,
+                    .zte   = 1,
+                    .ztst  = ZTST_GEQUAL,
+                }}).value;
+            }
+            
+            *scratch->cursor++ = 0;
+            *scratch->cursor++ = 0x48;
+            *scratch->cursor++ = 0;
+            scratch->prim_tag[0] = scratch->strip_at->point_count | GIF_TAG_EOP;
+            scratch->prim_tag[1] = 0x31004000;
+            scratch->prim_tag[1] |= (scratch->strip_at->prim & GS_PRIM_MASK) << 15;
+            scratch->prim_tag[1] |= GIF_TAG_PRIM_ABE;
+            scratch->prim_tag[1] |= GIF_TAG_PRIM_TME;
+            *scratch->cursor++ = scratch->prim_tag[0];
+            *scratch->cursor++ = scratch->prim_tag[1];
+            *scratch->cursor++ = scratch->prim_tag[2];
+            *scratch->cursor++ = scratch->prim_tag[3];
+            for (scratch->point = 0; scratch->point < scratch->strip_at->point_count; scratch->point++) {
+                __asm__ volatile("lq $9, 0x0(%0)\n"
+                                 "sq $9, 0x0(%1)\n"
+                                 : : "r"(&scratch->normals[scratch->strip_point->normal]), "r"(scratch->cursor) : "$9");
+                __asm__ volatile("lq $9, 0x0(%0)\n"
+                                 "lq $8, 0x0(%2)\n"
+                                 "sq $9, 0x0(%1)\n"
+                                 "sq $8, 0x0(%3)\n"
+                                 : : "r"(&scratch->screen_points[scratch->strip_point->point]), "r"(scratch->cursor + 8), "r"(scratch->default_point_color), "r"(scratch->cursor + 4) : "$8", "$9");
+                scratch->cursor += 12;
+                scratch->strip_point++;
+            }
         }
         scratch->strip_at = (PoolPartMaterial*)scratch->strip_point;
         scratch->packet_size = ((s32)scratch->cursor - (s32)scratch->packet) >> 4;
@@ -2716,6 +2860,11 @@ void PoolSlot_Draw(RenderSlot *slot, RenderSlotArg unused) {
     PoolPartRecord *record;
     s32 source;
     s32 target;
+    PoolSlot* source_slot;
+    
+    f32* normal;
+    f32* color;
+    u64 env_tex0;
 
     part = POOL(slot)->part;
     if (part == NULL) {
@@ -2740,7 +2889,8 @@ void PoolSlot_Draw(RenderSlot *slot, RenderSlotArg unused) {
         scratch->parent_point_count = record->parent_point_count;
         scratch->parent_normal_count = record->parent_normal_count;
         sceVu0MulMatrix(scratch->screen, menu_view_screen_matrix, POOL(slot)->parent);
-        sceVu0MulMatrix(scratch->light, POOL(slot)->parent, menu_model_light_directions);
+        // sceVu0MulMatrix(scratch->light, POOL(slot)->parent, menu_model_light_directions);
+        sceVu0MulMatrix(scratch->light, menu_model_light_directions, POOL(slot)->parent);
         
         Vu0_LoadVf12ToVf15(POOL(slot)->parent);
         Vu0_LoadVf1ToVf4(scratch->screen);
@@ -2756,6 +2906,10 @@ void PoolSlot_Draw(RenderSlot *slot, RenderSlotArg unused) {
         }
         scratch->point_index = scratch->parent_point_count;
         for (scratch->normal = 0; scratch->normal < scratch->parent_normal_count; scratch->normal++) {
+            Vu0_TransformNormalClamped(
+                part->normals[scratch->normal],
+                scratch->work[scratch->normal]
+            );
             Vu0_TexCoordFromNormal(
                 scratch->normal_index * 16 + (s32)scratch->normals,
                 scratch->normal_index * 16 + (s32)part->normals
@@ -2765,7 +2919,8 @@ void PoolSlot_Draw(RenderSlot *slot, RenderSlotArg unused) {
         scratch->normal_index = scratch->parent_normal_count;
     }
     sceVu0MulMatrix(scratch->screen, menu_view_screen_matrix, slot);
-    sceVu0MulMatrix(scratch->light, slot, menu_model_light_directions);
+    // sceVu0MulMatrix(scratch->light, slot, menu_model_light_directions);
+    sceVu0MulMatrix(scratch->light, menu_model_light_directions, slot);
     
     Vu0_LoadVf12ToVf15(slot);
     Vu0_LoadVf1ToVf4(scratch->screen);
@@ -2778,6 +2933,10 @@ void PoolSlot_Draw(RenderSlot *slot, RenderSlotArg unused) {
         Vu0_TransformToScreen(target, source);
     }
     while (scratch->normal_index < scratch->normal_count) {
+        Vu0_TransformNormalClamped(
+            part->normals[scratch->normal_index],
+            scratch->work[scratch->normal_index]
+        );
         Vu0_TexCoordFromNormal(
             scratch->normal_index * 16 + (s32)scratch->normals,
             scratch->normal_index * 16 + (s32)part->normals
@@ -2790,7 +2949,12 @@ void PoolSlot_Draw(RenderSlot *slot, RenderSlotArg unused) {
     scratch->reg_tag[0] = 0x8008;
     scratch->reg_tag[1] = 0x10004000;
     scratch->reg_tag[2] = 0xE;
-    scratch->tex0 = POOL(slot)->tex0; // match: the slot's TEX0 serves every strip
+    
+    // scratch->tex0 = POOL(slot)->tex0; // match: the slot's TEX0 serves every strip
+    
+    // @sorrow :Bugfix
+    scratch->tex0 = (POOL(slot)->tex0 & ~(7ULL << 61)) | (2ULL << 61);
+    
     scratch->prim_tag[3] = 0;
     scratch->reg_tag[3] = 0;
     for (scratch->strip = 0; scratch->strip < scratch->strip_count; scratch->strip++) {
@@ -2809,9 +2973,9 @@ void PoolSlot_Draw(RenderSlot *slot, RenderSlotArg unused) {
         scratch->registers[4] = scratch->tex0;
         scratch->registers[5] = 6;
         scratch->registers[2] = 0x60;
-        scratch->registers[3] = 0x15;
+        scratch->registers[3] = GS_REG_TEX1_1;
         scratch->registers[6] = 0;
-        scratch->registers[7] = 9;
+        scratch->registers[7] = GS_REG_CLAMP_1;
         scratch->cursor += 0x10;
         *((u64 *)scratch->cursor)++ = 4;
         *((u64 *)scratch->cursor)++ = 0x1C;
@@ -2836,17 +3000,27 @@ void PoolSlot_Draw(RenderSlot *slot, RenderSlotArg unused) {
             ((f32 *)scratch->cursor)[0] = scratch->strip_point->tex_s;
             ((f32 *)scratch->cursor)[1] = scratch->strip_point->tex_t;
             ((f32 *)scratch->cursor)[2] = 1.0f;
-            __asm__ volatile("lqc2 $vf16, 0x0(%0)\n"
-                             "vftoi0.xyzw $vf17, $vf16\n"
-                             "sqc2 $vf17, 0x0(%1)\n"
-                             : : "r"(scratch->strip_point->color), "r"(scratch->cursor + 4));
+            // __asm__ volatile("lqc2 $vf16, 0x0(%0)\n"
+            //                  "vftoi0.xyzw $vf17, $vf16\n"
+            //                  "sqc2 $vf17, 0x0(%1)\n"
+            //                  : : "r"(scratch->strip_point->color), "r"(scratch->cursor + 4));
+            
+            normal = part->normals[scratch->strip_point->normal];
+            color = scratch->strip_point->color;
+            Vu0_ApplyLightColours(
+                scratch->work[scratch->strip_point->normal],
+                scratch->strip_point->color,
+                scratch->cursor + 4
+            );
+            scratch->cursor[7] = (u32)scratch->strip_point->color[3];
+            
             __asm__ volatile("lq $9, 0x0(%0)\n"
                              "sq $9, 0x0(%1)\n"
                              : : "r"(&scratch->screen_points[scratch->strip_point->point]), "r"(scratch->cursor + 8) : "$9");
             scratch->cursor += 12;
             scratch->strip_point++;
         }
-        if (scratch->strip_at->second_tex0 != 0) {
+        if (sorrow_options.menu_envmap && scratch->strip_at->second_tex0) {
             scratch->strip_point = scratch->strip_at->points;
             *scratch->cursor++ = scratch->reg_tag[0];
             *scratch->cursor++ = scratch->reg_tag[1];
@@ -2857,20 +3031,27 @@ void PoolSlot_Draw(RenderSlot *slot, RenderSlotArg unused) {
             ((PoolPartMaterialBits *)scratch->strip_start)->cld = 4;
             scratch->registers[1] = 0x3F;
             scratch->registers[0] = 0;
-            scratch->registers[4] = scratch->strip_at->second_tex0 | GS_TEX0_TFX_DECAL;
-            scratch->registers[5] = 6;
+            // scratch->registers[4] = scratch->strip_at->second_tex0 | GS_TEX0_TFX_DECAL;
+            
+            env_tex0 = (scratch->strip_at->second_tex0 & ~(7ULL << 61)) | (2ULL << 61) | GS_TEX0_TFX_DECAL;
+            scratch->registers[4] = env_tex0;
+            scratch->registers[5] = GS_REG_TEX0_1;
+            
             scratch->registers[2] = 0x60;
-            scratch->registers[3] = 0x15;
+            scratch->registers[3] = GS_REG_TEX1_1;
             scratch->registers[6] = 0;
-            scratch->registers[7] = 9;
+            scratch->registers[7] = GS_REG_CLAMP_1;
             scratch->cursor += 0x10;
             *((u64 *)scratch->cursor)++ = 4;
             *((u64 *)scratch->cursor)++ = 0x1C;
-            *((u64 *)scratch->cursor)++ = scratch->strip_at->second_tex0 | GS_TEX0_TFX_DECAL;
-            *((u64 *)scratch->cursor)++ = 0x16;
+            // *((u64 *)scratch->cursor)++ = scratch->strip_at->second_tex0 | GS_TEX0_TFX_DECAL;
+            *((u64 *)scratch->cursor)++ = env_tex0;
+            *((u64 *)scratch->cursor)++ = GS_REG_TEX2_1;
+            
             *((u64 *)scratch->cursor)++ = 9;
-            *scratch->cursor++ = 0x42;
+            *scratch->cursor++ = GS_REG_ALPHA_1;
             *scratch->cursor++ = 0;
+            
             *scratch->cursor++ = 0x50000;
             *scratch->cursor++ = 0;
             *scratch->cursor++ = 0x47;

@@ -1041,7 +1041,7 @@ int Player_CanFireAtAim(void) {
     float vec[4];
     int result;
 
-    Vector_Scale(vec, view_ray_direction, 100.0f);
+    Vector_Scale(vec, view_ray_status.view_direction, 100.0f);
     Vector_Add(vec, vec, &player_state);
     vec[1] -= 186.0f;
     result = 0;
@@ -1102,6 +1102,7 @@ void Player_Move(u16 buttons, u16 unused_pressed, s32 mouse_x, s32 mouse_y) {
     f32 backward;
     f32 mouse_dampen;
     f32 magnitude;
+    static bool use_analog;
 
     memset(&delta, 0, sizeof(delta));
     memset(&turn, 0, sizeof(turn));
@@ -1281,8 +1282,13 @@ void Player_Move(u16 buttons, u16 unused_pressed, s32 mouse_x, s32 mouse_y) {
         // @sorrow: analog move
         player_state.walk_speed = analog_speed(player_state.walk_speed, -analog_report.walk, top_speed, speed_gain, speed_loss);
         player_state.strafe_speed = analog_speed(player_state.strafe_speed, analog_report.strafe, top_speed, speed_gain, speed_loss);
+        use_analog = true;
         
     } else {
+        
+        if (buttons & (forward_button | back_button | step_left_button | step_right_button)) {
+            use_analog = false;
+        }
         
         /* walking */
         if ((forward_button & buttons) && !(back_button & buttons)) {
@@ -1404,10 +1410,9 @@ void Player_Move(u16 buttons, u16 unused_pressed, s32 mouse_x, s32 mouse_y) {
     delta.x = player_state.strafe_speed;
     delta.y = delta.w = 0.0f;
     
-    if (analog_report.move) {
+    if (use_analog) {
         
         // @sorrow: radial clamp
-        // @TODO(payl): deceleration!!
         magnitude = delta.x * delta.x + delta.z * delta.z;
         if (magnitude > top_speed * top_speed) {
             magnitude = rsqrt(top_speed, magnitude);

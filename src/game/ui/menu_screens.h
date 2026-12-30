@@ -71,7 +71,6 @@ void Menu_ClearEquipSlot(s8 slot);
 void Menu_DrawBrightness(s32 level);
 int Menu_IsEquipped(u32 slot, s32 kind, s32 value);
 
-/* data still in asm */
 extern MenuItem **equipped_item_refs[11];
 extern MenuItem **equip_list_refs[11];
 extern LinkNode *equip_model_loads[];
@@ -104,20 +103,34 @@ extern MenuItem *item_list_cursor[4];
 extern MenuItem *item_list_top[4];
 extern MenuItem *item_list_page_mark[4];
 extern GsDoubleBufferDc menu_frame_buffers;
-extern u64 menu_first_draw_env[47];  /* the frame register of the first buffer ([0]) and of the second ([46]) */
-extern char menu_first_draw_env2[];
-extern u64 menu_second_draw_env[];  /* inside menu_frame_buffers: the second buffer's draw environments */
-extern char menu_second_draw_env2[];
+// extern u64 menu_first_draw_env[47];  /* the frame register of the first buffer ([0]) and of the second ([46]) */
+// extern char menu_first_draw_env2[];
+// extern u64 menu_second_draw_env[];  /* inside menu_frame_buffers: the second buffer's draw environments */
+// extern char menu_second_draw_env2[];
+
+// XXX
+#define menu_first_draw_env   ((u64*)((u8*)&menu_frame_buffers + 0x060))
+#define menu_first_draw_env2  ((char*)&menu_frame_buffers + 0x0E0)
+#define menu_second_draw_env  ((u64*)((u8 *)&menu_frame_buffers + 0x1D0))
+#define menu_second_draw_env2 ((char*)&menu_frame_buffers + 0x250)
+
 extern LinkNode model_load_shown;
-extern char model_name_shown[];  /* the names of the five link nodes at model_load_shown */
+// extern char model_name_shown[];  /* the names of the five link nodes at model_load_shown */
 extern LinkNode model_load_up;
-extern char model_name_up[];
+// extern char model_name_up[];
 extern LinkNode model_load_down;
-extern char model_name_down[];
+// extern char model_name_down[];
 extern LinkNode model_load_left;
-extern char model_name_left[];
+// extern char model_name_left[];
 extern LinkNode model_load_right;
-extern char model_name_right[];
+// extern char model_name_right[];
+
+#define model_name_shown model_load_shown.name
+#define model_name_up    model_load_up.name
+#define model_name_down  model_load_down.name
+#define model_name_left  model_load_left.name
+#define model_name_right model_load_right.name
+
 extern u32 main_part_count;
 extern u32 item_part_count;
 extern u32 magic_part_count;
@@ -327,23 +340,14 @@ extern MenuItem *castable_spell_page_mark[];
 extern LinkNode model_load_spare;
 extern ChunkPoolNode load_buffer_nodes[];
 extern LinkNode weapon_model_load;
-extern char weapon_model_name[];
 extern LinkNode shield_model_load;
-extern char shield_model_name[];
 extern LinkNode armor_model_load;
-extern char armor_model_name[];
 extern LinkNode helm_model_load;
-extern char helm_model_name[];
 extern LinkNode gauntlet_model_load;
-extern char gauntlet_model_name[];
 extern LinkNode boot_model_load;
-extern char boot_model_name[];
 extern LinkNode ring_model_load;
-extern char ring_model_name[];
 extern LinkNode bracelet_model_load;
-extern char bracelet_model_name[];
 extern LinkNode amulet_model_load;
-extern char amulet_model_name[];
 extern LinkNode worn_model_loader;
 extern MenuModelMotion *equip_weapon_motions[];
 extern ChunkUpload npc_package_load;

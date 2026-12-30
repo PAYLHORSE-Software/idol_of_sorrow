@@ -69,7 +69,12 @@ typedef enum {
     GS_REG_UV           = 0x03,
     GS_REG_XYZ2         = 0x05,
     GS_REG_TEX0_1       = 0x06,
+    GS_REG_TEX0_2       = 0x07,
+    GS_REG_TEX1_2       = 0x15,
+    GS_REG_TEX2_1       = 0x16,
+    GS_REG_TEX2_2       = 0x17,
     GS_REG_CLAMP_1      = 0x08,
+    GS_REG_CLAMP_2      = 0x09,
     GS_REG_A_PLUS_D     = 0x0E,
     GS_REG_TEX1_1       = 0x14,
     GS_REG_XYOFFSET_1   = 0x18,
@@ -153,7 +158,7 @@ typedef struct  {
     u32 aref : 8;  // alpha reference
     u32 afail: 2;  // alpha fail
     u32 date : 1;  // dest alpha
-    u32 datm : 1;  // dest alpha mode
+    u32 datm : 1;  // dest alpha mode 
     u32 zte  : 1;  // depth test enabled
     u32 ztst : 2;  // depth test method
 } GS_TEST;
@@ -490,5 +495,6 @@ typedef struct {
 
 void gs_queue_circle (int x, int y, f32 radius, ColorBytes color);
 void gs_queue_square(int x, int y, f32 radius, ColorBytes color);
+void menu_lighting (u32* dest, f32* color, f32* normal, f32* matrix, f32 light_scale);
 
 #endif

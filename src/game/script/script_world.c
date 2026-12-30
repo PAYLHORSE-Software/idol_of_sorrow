@@ -72,6 +72,10 @@ void ScriptCmd_MoveItemTo(ScriptMoveCommand *command) {
             node->model->position.x += (command->x.value - node->model->position.x) / divisor;
             node->model->position.y += (command->y.value - node->model->position.y) / divisor;
             node->model->position.z += (command->z.value - node->model->position.z) / divisor;
+                
+            // @sorrow
+            add_script_interp_entry(node->model);
+                
             if (frames_left == 0) {
                 command->active = 0;
             }
@@ -98,6 +102,10 @@ void ScriptCmd_TurnItemTo(ScriptMoveCommand *command) {
     Angle_EaseToward(command->x.value, &node->model->rotation.x, command->frames.value);
     Angle_EaseToward(command->y.value, &node->model->rotation.y, command->frames.value);
     Angle_EaseToward(command->z.value, &node->model->rotation.z, command->frames.value);
+    
+    // @sorrow
+    add_script_interp_entry(node->model);
+    
     if (--command->frames.value == 0) {
         command->active = 0;
     }
@@ -141,6 +149,10 @@ void ScriptCmd_MoveItemBy(ScriptMoveCommand *command) {
     node->model->position.x += command->x.value;
     node->model->position.y += command->y.value;
     node->model->position.z += command->z.value;
+    
+    // @sorrow
+    add_script_interp_entry(node->model);
+    
     if (frames_left == 0) {
         command->active = 0;
     }
@@ -158,6 +170,10 @@ void ScriptCmd_TurnItemBy(ScriptMoveCommand *command) {
         node->model->rotation.x = Angle_Wrap(node->model->rotation.x + command->x.value);
         node->model->rotation.y = Angle_Wrap(node->model->rotation.y + command->y.value);
         node->model->rotation.z = Angle_Wrap(node->model->rotation.z + command->z.value);
+        
+        // @sorrow
+        add_script_interp_entry(node->model);
+        
         frames = command->frames.value - 1;
         command->frames.value = frames;
         if (frames == 0) {
@@ -242,6 +258,10 @@ void ScriptCmd_MoveMapObjectTo(ScriptMoveCommand *command) {
         object->model->position.x += (command->x.value - object->model->position.x) / divisor;
         object->model->position.y += (command->y.value - object->model->position.y) / divisor;
         object->model->position.z += (command->z.value - object->model->position.z) / divisor;
+        
+        // @sorrow
+        add_script_interp_entry(object->model);
+        
         if (frames_left <= 0) {
             command->active = 0;
         }
@@ -265,6 +285,10 @@ void ScriptCmd_TurnMapObjectTo(ScriptMoveCommand *command) {
     Angle_EaseToward(command->x.value, &object->model->rotation.x, command->frames.value);
     Angle_EaseToward(command->y.value, &object->model->rotation.y, command->frames.value);
     Angle_EaseToward(command->z.value, &object->model->rotation.z, command->frames.value);
+    
+    // @sorrow
+    add_script_interp_entry(object->model);
+    
     if (--command->frames.value < 0) {
         command->active = 0;
     }
@@ -436,6 +460,10 @@ void ScriptCmd_MoveMapObjectBy(ScriptMoveCommand *command) {
     model->position.x += command->x.value;
     model->position.y += command->y.value;
     model->position.z += command->z.value;
+    
+    // @sorrow
+    add_script_interp_entry(model);
+    
     command->frames.value = frames_left;
     if (frames_left <= 0) {
         command->active = 0;
@@ -454,6 +482,10 @@ void ScriptCmd_TurnMapObjectBy(ScriptMoveCommand *command) {
         map_object->model->rotation.x = Angle_Wrap(map_object->model->rotation.x + command->x.value);
         map_object->model->rotation.y = Angle_Wrap(map_object->model->rotation.y + command->y.value);
         map_object->model->rotation.z = Angle_Wrap(map_object->model->rotation.z + command->z.value);
+        
+        // @sorrow
+        add_script_interp_entry(map_object->model);
+        
         frames = command->frames.value - 1;
         command->frames.value = frames;
         if (frames <= 0) {
@@ -922,6 +954,10 @@ void ScriptCmd_TurnPropTo(ScriptMoveCommand *command) {
     Angle_EaseToward(command->x.value, &prop->model->rotation.x, command->frames.value);
     Angle_EaseToward(command->y.value, &prop->model->rotation.y, command->frames.value);
     Angle_EaseToward(command->z.value, &prop->model->rotation.z, command->frames.value);
+    
+    // @sorrow
+    add_script_interp_entry(prop->model);
+    
     if (--command->frames.value == 0) {
         command->active = 0;
     }
@@ -934,6 +970,10 @@ void ScriptCmd_MovePropBy(ScriptMoveCommand *command) {
 
     if (prop != NULL && command->frames.value > 0) {
         Map_OffsetRecord(prop, &offset.x);
+        
+        // @sorrow
+        add_script_interp_entry(prop->model);
+        
         if (--command->frames.value < 0) {
             command->active = 0;
         }
@@ -955,6 +995,10 @@ void ScriptCmd_TurnPropBy(ScriptMoveCommand *command) {
     prop->model->rotation.x = Angle_Wrap(prop->model->rotation.x + command->x.value);
     prop->model->rotation.y = Angle_Wrap(prop->model->rotation.y + command->y.value);
     prop->model->rotation.z = Angle_Wrap(prop->model->rotation.z + command->z.value);
+    
+    // @sorrow
+    add_script_interp_entry(prop->model);
+    
     steps_left = command->frames.value - 1;
     command->frames.value = steps_left;
     if (steps_left < 0) {

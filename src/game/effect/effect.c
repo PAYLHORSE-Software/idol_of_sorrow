@@ -21,6 +21,7 @@
 #include "model/model.h"
 #include "model/model_matrix.h"
 #include "sound/sound_game.h"
+#include "entity/entity_math.h"
 #include "sorrow.h"
 
 /* EffectDef.texture_anim_mode: how the texture frames run */
@@ -373,6 +374,12 @@ void Effect_UpdateAll(void) {
                     }
                 }
                 effect_kind_handlers[effect->def->kind_index][1](effect);
+                
+                // @sorrow :Timestep effect handlers
+                if ((effect->flags & EFFECT_FLAG_LIVE) &&
+                    !(effect->model->draw_flags & (MODEL_DRAW_FACE_CAMERA | MODEL_DRAW_TURN_Z_ONLY))) {
+                        add_root_interp_entry(EFFECT_BASE_ROOT_INTERP + i, effect->model);
+                }
             }
         }
     }
@@ -464,14 +471,17 @@ void Effect_DrawAll(int pass) {
         
         // ((int (*)(ModelInstance *, Vector4 *, Vector4 *, f32 *))ModelMatrix_Build)(model, &model->position, &model->rotation, &model->scale_x);
         
-        EntityMath_LerpVector(
-            &render_pos,
-            &effect->saved_position,
-            &model->position,
-            simul_state.frame_alpha
-        );
-        render_pos.w = model->position.w;
-        ModelMatrix_Build(model, &render_pos, &model->rotation, &model->scale_x);
+        // @sorrow :Timestep effect handlers
+        if (!build_effect_interp_matrix(model->model_matrix, model, EFFECT_BASE_ROOT_INTERP + i)) {
+            EntityMath_LerpVector(
+                &render_pos,
+                &effect->saved_position,
+                &model->position,
+                simul_state.frame_alpha
+            );
+            render_pos.w = model->position.w;
+            ModelMatrix_Build(model, &render_pos, &model->rotation, &model->scale_x);
+        }
         
         part = effect->model->parts;
         for (part_index = 0; part_index < model->part_count; part_index++, part++) {

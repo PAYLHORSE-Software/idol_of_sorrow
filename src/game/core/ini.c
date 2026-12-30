@@ -46,8 +46,6 @@ IniKeyHandler ini_keys[30] = {
     { "debug_magic_rapid_fire", Ini_SetDebugMagicRapidFire },
     { "", NULL },
 };
-/* 0x42BBE0 effect/item_effect.c's item_effect_defs as indexed from item kind 0 */
-asm(".globl item_effect_defs_by_kind\nitem_effect_defs_by_kind = ini_keys + 0x3D0\n");
 
 static void Ini_SetText(char *text, int length);
 static char *Ini_ReadLine(void);

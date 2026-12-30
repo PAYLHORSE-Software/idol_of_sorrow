@@ -263,6 +263,8 @@ void GameLoop_Run(int arg) {
             lerp_camera_transform();
             GameLoop_SetCameraMatrices(CAMERA_PROJECTION_NORMAL, CAMERA_MATRIX_PLAIN);
             
+            lerp_point_lights();
+            
             if (!sorrow_options.show_hud) {
                 MAP_DRAW_OVERLAYS->hud_shown = FALSE;
             } else {
@@ -651,6 +653,8 @@ void GameLoop_UpdateCameraShake(void) {
     }
 }
 
+#define MIN_VIEW_DISTANCE 100
+
 /* Moves and turns the camera for the current camera mode, then adds the two shake offsets. */
 void GameLoop_UpdateCamera(void) {
     f32 unused_matrix[4][4];
@@ -663,7 +667,11 @@ void GameLoop_UpdateCamera(void) {
 
     switch (game_status.camera_mode) {
     case CAMERA_MODE_FOLLOW_PLAYER:
-        Vector_Scale(target, view_ray_status.view_direction, view_ray_status.view_distance);
+        // Vector_Scale(target, view_ray_status.view_direction, view_ray_status.view_distance);
+        
+        // @sorrow :Bugfix
+        Vector_Scale(target, view_ray_status.view_direction, MAX(view_ray_status.view_distance, MIN_VIEW_DISTANCE));
+        
         Vector_Add(target, target, view_ray_status.view_origin);
         camera_state.position[0] = player_state.position.x;
         camera_state.position[2] = player_state.position.z;

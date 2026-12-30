@@ -53,8 +53,15 @@ main :: () {
     footer.count = max_elf_size - sorrow_elf.count;
     memcpy(image.elf.data, sorrow_elf.data, sorrow_elf.count);
     msg(.NOTE1, "+ %", "SLUS_203.18");
-    logn();
     memset(footer.data, 0, footer.count);
+    
+    if file_exists("kf4op.pss") {
+        undub_op := read_entire_file("kf4op.pss");
+        memcpy(image.op_pss.data, undub_op.data, undub_op.count);
+        msg(.NOTE1, "+ kf4op.pss");
+    }
+    
+    logn();
     
     new_iso := NewArray(iso_file.count + image.append_size, u8);
     memcpy(new_iso.data, iso_file.data, iso_file.count);

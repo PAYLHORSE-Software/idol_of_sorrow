@@ -211,6 +211,9 @@ extern PoolSlot pool_slots[32];
 extern f32 menu_view_screen_matrix[16];
 extern void *pool_slot_free_list;
 
+extern f32 menu_model_light_colors[16];
+extern f32 menu_model_light_directions[16];
+
 /* data still in asm */
 extern u64 *menu_font_page_tex0[];  /* where the TEX0 of each font page is kept */
 extern float pulse_sprite_alpha;  /* the alpha of the pulsing sprite, 80 to 128 */

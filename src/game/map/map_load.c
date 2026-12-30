@@ -18,6 +18,7 @@
 #include "sound/sound_game.h"
 #include <stdio.h>
 
+MapSlotMemory map_slot_memory[2] __attribute__((aligned(16)));
 
 extern void (*map_load_steps[])(void);
 

@@ -7,6 +7,8 @@
 GameClock game_clock = { 0 };       /* 0x431CE8 the game clock */
 u32 game_clock_tail_pad[0x13E] = { 0 };      /* 0x431CF8 zero fill up to the map slot memory */
 
+ClockControl game_clock_control __attribute__((aligned(16)));
+
 /* The game clock's tick count. */
 static inline u32 Clock_GetTicks(void) {
     GameClock *clock = &game_clock;

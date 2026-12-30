@@ -18,6 +18,7 @@
 #include "map/map.h"
 #include "save/mc.h"
 #include "math/angle.h"
+#include "model/linked_point.h"
 
 const u16  SORROW_TITLE0[] = {0x00F1, 0x039B, 0x0089, 0x0063, 0x016A, 0x00F2, 0xFFFF};
 const char SORROW_TITLE1[] = "IDOL OF SORROW";
@@ -58,17 +59,17 @@ ScreenSpriteVertex screen_pos_ssv (f32 x, f32 y) {
     return vertex;
 }
 
-void lerp_rgb (u8* dst, u8* src_a, u8* src_b, f32 t) {
+void lerp_rgb (u8* dest, u8* src_a, u8* src_b, f32 t) {
     int index;
     for (index = 0; index < 3; index++) {
-        dst[index] = (u8)(src_a[index] + (src_b[index] - src_a[index]) * t + 0.5);
+        dest[index] = (u8)(src_a[index] + (src_b[index] - src_a[index]) * t + 0.5);
     }
 }
 
-void lerp_rgba (u8* dst, u8* src_a, u8* src_b, f32 t) {
+void lerp_rgba (u8* dest, u8* src_a, u8* src_b, f32 t) {
     int index;
     for (index = 0; index < 4; index++) {
-        dst[index] = (u8)(src_a[index] + (src_b[index] - src_a[index]) * t + 0.5);
+        dest[index] = (u8)(src_a[index] + (src_b[index] - src_a[index]) * t + 0.5);
     }
 }
 
@@ -244,7 +245,7 @@ void decode_string () {
 // sorrow_math.s
 void hs_align (Quaternion* quat, Quaternion* prev);
 void euler_to_quat (Model_Transform* batch);
-void lerp_model_matrix (f32* dst, Model_Transform* prev, Model_Transform* curr, f32 t);
+void lerp_model_matrix (f32* dest, Model_Transform* prev, Model_Transform* curr, f32 t);
 
 Simulation_State simul_state;
 
@@ -301,6 +302,25 @@ void lerp_camera_transform () {
     );
 }
 
+void lerp_point_lights () {
+    LinkedPoint* node;
+    int index;
+    int handle;
+    
+    for (index = 0; index < 2; index++) {
+        for (node = linked_point_heads[index]; node; node = node->next) {
+            handle = node->handle;
+            EntityMath_LerpVector(
+                &simul_state.render_light_colours[handle],
+                &simul_state.prev_light_colours[handle],
+                &node->target,
+                simul_state.frame_alpha
+            );
+            simul_state.render_light_colours[handle].w = 1.0f;
+        }
+    }
+}
+
 f32 lerp_scroll_offset (f32 offset_a, f32 offset_b, f32 alpha, f32 period) {
     f32 delta = offset_b - offset_a;
     f32 result;
@@ -324,7 +344,8 @@ f32 lerp_scroll_offset (f32 offset_a, f32 offset_b, f32 alpha, f32 period) {
 
 
 #define MAX_MODEL_INTERP_ENTRIES 1024
-#define MAX_ROOT_INTERP_ENTRIES 256
+
+#define MAX_ROOT_INTERP_ENTRIES EFFECT_BASE_ROOT_INTERP + EFFECT_COUNT
 
 static int interp_table_index;
 static bool model_interp_enabled;
@@ -337,13 +358,26 @@ static int model_transform_cursor;
 static Model_Transform root_transforms[2][MAX_ROOT_INTERP_ENTRIES] __attribute__((aligned(64)));
 static ModelInstance* root_models[2][MAX_ROOT_INTERP_ENTRIES];
 
+static int script_interp_index;
+
 void model_interp_begin () {
+    LinkedPoint *node;
+    int lp_index;
     
     interp_table_index ^= 1;
     memset(model_interp_table[interp_table_index], 0, sizeof(model_interp_table[0]));
     model_transform_cursor = 0;
     memset(root_models[interp_table_index], 0, sizeof(root_models[0]));
     model_interp_enabled = true;
+    
+    script_interp_index = PICKUP_ROOT_INTERP + 1;
+    
+    // point lights @Cleanup
+    for (lp_index = 0; lp_index < 2; lp_index++) {
+        for (node = linked_point_heads[lp_index]; node; node = node->next) {
+            simul_state.prev_light_colours[node->handle] = node->target;
+        }
+    }
 }
 
 static void root_interp_end (void);
@@ -516,6 +550,13 @@ void add_root_interp_entry (int index, ModelInstance *model) {
     batch[2].rotation.packed_euler[lane] = model->rotation.x;
 }
 
+// @NOTE(payl): 253, 254, 255 - should be enough?
+void add_script_interp_entry (ModelInstance* model) {
+    if (script_interp_index == EFFECT_BASE_ROOT_INTERP) return;
+    add_root_interp_entry(script_interp_index, model);
+    script_interp_index += 1;
+}
+
 bool build_model_interp_matrix (ModelInstance* model, f32 alpha) {
     Model_Transform* transform;
     Model_Transform* prev_transform;
@@ -524,7 +565,7 @@ bool build_model_interp_matrix (ModelInstance* model, f32 alpha) {
     int i;
     int j;
     
-    if (model->part_count > 128) return 0;
+    if (model->part_count > 128) return false;
     
     for (i = 0; i < model->part_count; i++) {
         
@@ -533,7 +574,7 @@ bool build_model_interp_matrix (ModelInstance* model, f32 alpha) {
         transform = get_model_transform(interp_table_index, model, part);
         prev_transform = get_model_transform(interp_table_index ^ 1, model, part);
         
-        if (!transform) return 0;
+        if (!transform) return false;
         if (!prev_transform) prev_transform = transform;
         
         lerp_model_matrix(simul_state.model_matrices[i], prev_transform, transform, alpha);
@@ -547,7 +588,7 @@ bool build_model_interp_matrix (ModelInstance* model, f32 alpha) {
             
             j = child - model->parts;
             
-            if (j < 0 || j >= model->part_count) return 0;
+            if (j < 0 || j >= model->part_count) return false;
             
             Matrix_Multiply(
                 simul_state.model_matrices[j],
@@ -559,7 +600,7 @@ bool build_model_interp_matrix (ModelInstance* model, f32 alpha) {
         }
     }
     
-    return 1;
+    return true;
 }
 
 void build_root_interp_matrix (f32* dest, ModelInstance* model) {
@@ -568,7 +609,7 @@ void build_root_interp_matrix (f32* dest, ModelInstance* model) {
     int i;
     
     // @TODO(payl) @Speed
-    for (i = 0; i < MAX_ROOT_INTERP_ENTRIES; i++) {
+    for (i = 0; i < EFFECT_BASE_ROOT_INTERP; i++) {
         
         if (root_models[table_index][i] != model) continue;
         
@@ -584,11 +625,44 @@ void build_root_interp_matrix (f32* dest, ModelInstance* model) {
             simul_state.frame_alpha
         );
         
-        return 1;
+        return;
     }
     
     sceVu0CopyMatrix(dest, model->model_matrix);
     return;
+}
+
+// XXX
+bool build_effect_interp_matrix(f32* dest, ModelInstance* model, int effect_index) {
+    int table_index = interp_table_index;
+    int prev_table_index = table_index ^ 1;
+    
+    if (root_models[table_index][effect_index] != model) return false;
+    if (root_models[prev_table_index][effect_index] != model) return false;
+    
+    lerp_model_matrix(
+        dest,
+        &root_transforms[prev_table_index][effect_index],
+        &root_transforms[table_index][effect_index],
+        simul_state.frame_alpha
+    );
+    
+    return true;
+}
+
+void offset_root_interp (f32* offset) {
+    int prev_index = interp_table_index ^ 1;
+    int index;
+    
+    for (index = 0; index < EFFECT_BASE_ROOT_INTERP; index++) {
+        if (root_models[prev_index][index]) {
+            Vector_Add(
+                root_transforms[prev_index][index].position,
+                root_transforms[prev_index][index].position,
+                offset
+            );
+        }
+    }
 }
 
 // 
@@ -865,15 +939,16 @@ Sorrow_Options sorrow_options = {
     .version = SORROW_VERSION,
     .gauge_values = false,
     .show_hud = 1,
-    .flicker_filter = true,
+    .flicker_filter = false,
     .motion_blur = false,
+    .menu_envmap = true,
     .game_speed = 1,
     .rs_invert_y = false,
     .turn_gain = 1,
     .turn_loss = 2,
     .analog_deadzone = 8,
-    .classic_analog = false,
     .sticky_ladders = true,
+    .classic_analog = false,
     .debug_mode = false,
     .circle_cross_swap = true,
 };
@@ -892,6 +967,7 @@ static const Sorrow_Menu_Entry SORROW_MENU_ENTRIES[] = {
     {"Show HUD", &sorrow_options.show_hud, BOOL, 0, 0, 0},
     {"Flicker Filter", &sorrow_options.flicker_filter, BOOL, 0, 0, 0},
     {"Motion Blur", &sorrow_options.motion_blur, BOOL, 0, 0, 0},
+    {"Menu Envmap", &sorrow_options.menu_envmap, BOOL, 0, 0, 0},
     {"Game Speed", &sorrow_options.game_speed, F32, 0.05, 2, 0.05},
     {"RS Invert Y", &sorrow_options.rs_invert_y, BOOL, 0, 0, 0},
     {"Turn Gain", &sorrow_options.turn_gain, F32, 1, 4, 0.05},
@@ -903,7 +979,7 @@ static const Sorrow_Menu_Entry SORROW_MENU_ENTRIES[] = {
     // {"O/X Swap", &sorrow_options.circle_cross_swap, U8, 0, 1, 1} // @TODO(payl)
 };
 #define SORROW_MENU_ENTRIES_COUNT (sizeof(SORROW_MENU_ENTRIES) / sizeof(Sorrow_Menu_Entry))
-#define DEADZONE_ENTRY_INDEX 8
+#define DEADZONE_ENTRY_INDEX 9
 
 static const Sorrow_Menu_Entry DEBUG_MENU_ENTRIES[] = {
     {"FreeCamera =>", 0, PRESS, 0, 0, 0},
@@ -996,9 +1072,9 @@ void ref_sorrow_menu () {
     } else if (report->pressed & PAD_DOWN) {
         sorrow_menu_selected = (sorrow_menu_selected + 1) % entries_count;
     } else if (report->pressed & PAD_L1) {
-        sorrow_menu_selected = (sorrow_menu_selected + entries_count - 3) % entries_count;
+        sorrow_menu_selected = (sorrow_menu_selected + entries_count - 2) % entries_count;
     } else if (report->pressed & PAD_R1) {
-        sorrow_menu_selected = (sorrow_menu_selected + 3) % entries_count;
+        sorrow_menu_selected = (sorrow_menu_selected + 2) % entries_count;
     } else if ((report->pressed & PAD_SQUARE) && sorrow_options.debug_mode) {
         debug_menu_open ^= 1;
         sorrow_menu_selected = 0;
@@ -1061,7 +1137,7 @@ void ref_sorrow_menu () {
     
     Message_DebugPrintf(" \n\n\n\n");
     Message_DebugPrintf(" \n\n\n\n");
-    Message_DebugPrintf(" \n\n\n\n");
+    Message_DebugPrintf(" \n\n\n");
     
     if (debug_menu_open) {
         
@@ -1078,7 +1154,7 @@ void ref_sorrow_menu () {
         Message_DebugPrintf(DEBUGPRINTF_RESET);
         Message_DebugPrintf(" \n\n\n\n");
         Message_DebugPrintf(" \n\n\n\n");
-        Message_DebugPrintf(" \n\n\n\n");
+        Message_DebugPrintf(" \n\n\n");
         Message_DebugSetColor(MOONLIGHT);
         Message_DebugPrintf("%*s\x12", 41, "");
         Message_DebugPrint16(DEBUG_TITLE);
@@ -1100,7 +1176,7 @@ void ref_sorrow_menu () {
         Message_DebugPrintf(DEBUGPRINTF_RESET);
         Message_DebugPrintf(" \n\n\n\n");
         Message_DebugPrintf(" \n\n\n\n");
-        Message_DebugPrintf(" \n\n\n\n");
+        Message_DebugPrintf(" \n\n\n");
         Message_DebugSetColor(HELADIN);
         Message_DebugPrintf("%*s" "   SORROW OPTIONS\n\n", 38);
         entries = SORROW_MENU_ENTRIES;

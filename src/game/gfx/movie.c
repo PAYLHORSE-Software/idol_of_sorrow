@@ -39,9 +39,9 @@ MovieVideoDecoder movie_decoder = { 0 };       /* 0x437938 the video decoder and
 MovieAudio movie_audio = { 0 };              /* 0x4379F0 the sound decoder */
 s32 movie_idle_vblanks MOVIE_DATA4 = { 0 };         /* 0x437A4C vblanks with no picture ready */
 
-static char movie_audio_zero_buffer[0x800];               /* 0x1E4F7C0 0x800 zero bytes for the IOP */
-static u32 movie_init_display_packet[0x50];                /* 0x1E4FFC0 GS packet of Movie_InitDisplay */
-static u32 movie_clear_packet[0x70];                /* 0x1E50100 GS packet of MovieDisplay_Clear */
+static char movie_audio_zero_buffer[0x800] __attribute__((aligned(16)));         /* 0x1E4F7C0 0x800 zero bytes for the IOP */
+static u32 movie_init_display_packet[0x50] __attribute__((aligned(16)));         /* 0x1E4FFC0 GS packet of Movie_InitDisplay */
+static u32 movie_clear_packet[0x70] __attribute__((aligned(16)));                /* 0x1E50100 GS packet of MovieDisplay_Clear */
 extern char _gp[]; /* the linker's $gp value, for the movie threads */
 
 /* an object of 8 bytes or less kept in .rodata, as the game keeps them, not in .sdata */

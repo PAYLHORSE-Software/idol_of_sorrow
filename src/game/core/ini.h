@@ -9,7 +9,6 @@
 void Ini_Load(int number);
 
 /* core/ini.c */
-extern ItemUseEffectDef item_effect_defs_by_kind[];
 void Ini_SetHp(char *text);
 void Ini_SetMp(char *text);
 void Ini_SetPower(char *text);

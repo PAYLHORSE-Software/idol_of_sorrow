@@ -203,7 +203,7 @@ void MapObject_UpdateSwitchTurningOff(MapObject *object);
 void MapObject_SetSwitchOn(MapObject *object, int turn_on);
 
 /* data still in asm */
-extern void *faced_object[];
+// extern void *faced_object[];
 extern Qword object_item_scale;
 
 /* data still in asm */

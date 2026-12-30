@@ -11,6 +11,8 @@ static int sent_texture_1A0;        /* 0x44704C last model texture sent from tex
    writes it. A 4-byte object: [1] would be screen_uv_frame_copy (model/model_screen.c), so it stays extern. */
 static int texture_slots[4];        /* 0x468190 chunk table last sent for each texture_slot */
 
+int shared_texture_packet_sent[2] __attribute__((aligned(16)));
+
 /* Forgets every texture slot. */
 void ModelTexture_ResetSlots(void) {
     sent_texture_19C = 0;

@@ -3,24 +3,24 @@
 A non-matching build of [kfiv-decomp](https://github.com/Voicedrew11/kfiv-decomp), with conservative improvements akin to a 'community patch':
 
 > 
-> **Unlocked Framerate**
+> Unlocked Framerate
 > 
-> **Menu Restoration**
+> Menu Restoration
 > 
-> **Analog Controls**
+> Analog Controls
 > 
-> **Mouse Camera**
+> Mouse Camera
 > 
-> **Freecam & Debugging Tools**
+> Freecam & Debugging Tools
 > 
-> **Unification with JP**
+> Unification with JP
 > 
 
 Alongside bugfixes and performance-related tweaks.
 
 <h2><img src="res/crown.png" width=64px align="middle"> USAGE</h2>
 
-**Requires `King's Field - The Ancient City (USA).iso` from your end.** (Undub version is fine too.)
+**Requires `King's Field - The Ancient City (USA).iso` from your end.**
 
 Simply place the .iso in the same directory as `sorrow_patcher.exe` and run - that drops you a new .iso that you can use with your PS2 emulator of choice. Tested on [PCSX2](https://github.com/PCSX2/pcsx2).
 
@@ -53,12 +53,14 @@ The former can be used with the (very nifty) PCSX2 debugger [through the -elf co
 
 <h2>CREDITS</h2>
 
-**Voicedrew11** for the original decompilation.
+Voicedrew11 for the original decompilation.
 
-**TheStolenBattenberg** for [ToolsForKFIV](https://github.com/TheStolenBattenberg/ToolsForKFIV)
+copypaste-kyun for the undubbed opening FMV.
 
-**VHANTOMI** for [ps2-tim2-tool](https://github.com/PS2HomeDeveloper/ps2-tim2-tool)
+TheStolenBattenberg for [ToolsForKFIV](https://github.com/TheStolenBattenberg/ToolsForKFIV)
 
-**ps2dev** for their open-source IOP modules.
+VHANTOMI for [ps2-tim2-tool](https://github.com/PS2HomeDeveloper/ps2-tim2-tool)
 
-**FROM SOFTWARE** for King's Field, and with whom this project is in no way affiliated.
+ps2dev for their open-source IOP modules.
+
+FROM SOFTWARE for King's Field, and with whom this project is in no way affiliated.

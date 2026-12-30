@@ -64,7 +64,7 @@ void MapObject_UpdateClosedDoor(MapObject *object) {
     if (work->timer > 0) {
         work->timer--;
     }
-    if (faced_object[0] == object && GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object) {
+    if (view_ray_status.current == object && GAME_STATUS_FLAG_BITS(game_status_flags)->using_faced_object) {
         item = object->source->kind_param_0;
         if (item != 0 && !(object->state_flags & MAP_OBJECT_EMPTIED)) {
             if (item_counts.bytes[item] != 0) {
