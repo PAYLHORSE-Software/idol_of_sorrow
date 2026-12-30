@@ -34,7 +34,7 @@ f32 grab_preview_item_pos[4] __attribute__((aligned(16))) = {1.0f, -12.0f, 160.0
 // { 0.0f, 2.0f, 195.0f, 0.0f };
 f32 grab_preview_equip_pos[4] __attribute__((aligned(16))) = { 2.0f, 8.0f, 160.0f, 0.0f};
 
-// @NOTE(payl): projection center moved instead, to avoid distortion!
+// @NOTE(payl): projection center moved instead, to avoid distortion! :EquipPreview
 f32 detail_preview_equip_pos[4] __attribute__((aligned(16))) = { 0.0f, 0.0f, 235.0f, 0.0f };
 
 f32 grab_preview_alpha = 0;

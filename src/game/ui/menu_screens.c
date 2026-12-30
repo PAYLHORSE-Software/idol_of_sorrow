@@ -4190,13 +4190,35 @@ static void Menu_UpdateEquip(void) {
     if (detail_panel_open && Menu_IsEquipSlotFilled(index, CURRENT_ITEM->group) &&
         (EQUIP_LIST->group != MENU_ITEM_GROUP_SHORTCUT)) {
         
-        // @sorrow: reposition preview to remain visible
-        sceVu0ViewScreenMatrix(menu_view_screen_matrix, 512.0f, 1.0f, 0.5f, 2400.0f, 2086.0f, 0.0f, 16777215.0f, 1.0f, 65536.0f);
+        // @sorrow :EquipPreview reposition preview to remain visible
+        sceVu0ViewScreenMatrix(
+            menu_view_screen_matrix,
+            512.0f,
+            1.0f,
+            0.5f,
+            2400.0f,
+            (EQUIP_LIST->group == MENU_ITEM_GROUP_BRACELET) ? 2092.0f : 2086.0f,
+            0.0f,
+            16777215.0f,
+            1.0f,
+            65536.0f
+        );
         memcpy(model_pos, detail_preview_equip_pos, 16);
         
     } else {
         
-        sceVu0ViewScreenMatrix(menu_view_screen_matrix, 512.0f, 1.0f, 0.5f, 2048.0f, 2048.0f, 0.0f, 16777215.0f, 1.0f, 65536.0f);
+        sceVu0ViewScreenMatrix(
+            menu_view_screen_matrix,
+            512.0f,
+            1.0f,
+            0.5f,
+            2048.0f,
+            2048.0f,
+            0.0f,
+            16777215.0f,
+            1.0f,
+            65536.0f
+        );
         if (grab_preview_alpha) Menu_FillScreen((u8)(grab_preview_alpha * 0x50));
         
         // equip desc

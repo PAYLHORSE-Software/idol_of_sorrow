@@ -144,9 +144,9 @@ __asm__(
 
 f32 menu_model_light_colors[16];
 f32 menu_model_light_directions[16] __attribute__((aligned(16))) = {
-    -0.25f, 0.6f, 0.25f, 0.0f,
-    0.35f, -0.8f, -0.35f, 0.0f,
-    -0.6f, 0.0f, -0.6f, 0.0f,
+    -0.27f, 0.6f, 0.25f, 0.0f,
+    0.53f, -0.8f, -0.35f, 0.0f,
+    -0.8f, 0.0f, -0.6f, 0.0f,
     0.0f, 0.0f, 0.0f, 1.0f,
 };
 

@@ -1115,8 +1115,18 @@ void Map_RunFreeCamera(void) {
                 pitch = -pitch;
             }
             
-            rotation.y = Angle_Wrap(rotation.y + yaw * cam_turn);
-            rotation.x += pitch * cam_turn;
+            yaw *= cam_turn;
+            pitch *= cam_turn;
+            
+            if (debug_options.mouse_camera) {
+                yaw += mouse_state.x * (debug_options.mouse_sensitivity[0] * 0.01);
+                pitch += -mouse_state.y * (debug_options.mouse_sensitivity[1] * 0.01);
+                mouse_state.x = 0;
+                mouse_state.y = 0;
+            }
+            
+            rotation.y = Angle_Wrap(rotation.y + yaw);
+            rotation.x += pitch;
             if (rotation.x > HALF_PI) rotation.x = HALF_PI;
             if (rotation.x < -HALF_PI) rotation.x = -HALF_PI;
             
