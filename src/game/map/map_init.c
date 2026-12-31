@@ -123,7 +123,7 @@ void Map_LoadAtOnce(int map) {
     map_draw_state.current_fog_block = *slot->fog_blocks;
     map_draw_state.current_light_block = *(MapLightBlock *)slot->light_blocks;
     fog = &map_draw_state.current_fog_color;
-    *fog = ((MapSlotUnk08 *)map_slots[0].header)->fog_color;
+    *fog = *(MapFogColor*)map_slots[0].header->fog_colors;
     map_draw_state.fog_frames = 0;
     map_draw_state.light_frames = 0;
     map_draw_state.color_frames = 0;
@@ -136,6 +136,6 @@ void Map_LoadAtOnce(int map) {
     Game_MarkMapVisited(map_slots[0].tag);
     Script_Init(map_slots[0].script);
     Script_Start(0x7FFF, 0);
-    sound_load_queue.bgm_id = ((MapSlotUnk08 *)map_slots[0].header)->sound_bank_file_index;
+    sound_load_queue.bgm_id = map_slots[0].header->sound_bank_file_index;
     sound_load_queue.bgm_load_pending = 1;
 }

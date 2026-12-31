@@ -21,6 +21,7 @@ register f32 fog_scale_to asm("$f10");
 #include "model/model_matrix.h"
 #include <libvu0.h>
 #include <math.h>
+#include "sorrow.h"
 
 #define MAP_FADE_FRAMES 30
 #define AMBIENT_BOOST 1.3f
@@ -31,10 +32,6 @@ register f32 fog_scale_to asm("$f10");
 #define TRANSITIONS map_draw_state.transitions
 // match: a pointer lets ee-gcc reuse the base address for green and blue.
 #define FOG_RGB(block) (&(block).color.rgb)
-#define CURRENT_RGB ((u8 *)&map_draw_state.current_fog_color)
-#define SOURCE_RGB map_draw_state.current_fog_color.fade_from
-#define TARGET_RGB map_draw_state.current_fog_color.fade_to
-#define COLOR_CHANGED(rgb, other) ((rgb)[0] != (other)[0] || (rgb)[1] != (other)[1] || (rgb)[2] != (other)[2])
 
 #define BOUNDS(record) ((MapRecordBounds *)(record))
 
@@ -57,7 +54,7 @@ register f32 fog_scale_to asm("$f10");
 #define FOG_DIFFERS(left, right) \
     ((left).values.fog_base_value != (right)->values.fog_base_value || \
      (left).values.fog_inverse_depth_scale != (right)->values.fog_inverse_depth_scale || \
-     (left).values.fog_colour != (right)->values.fog_colour)
+     (left).values.fog_color != (right)->values.fog_color)
 
 /* Approximate the distance in the horizontal plane using the longer and shorter axes. */
 #define CORNER_DISTANCE(x, z) \
@@ -128,15 +125,13 @@ void Map_UpdateDrawState(void) {
     MapScroll_PrepareDraw();
 
     slot = &map_slots[current_map_slot];
-    fog = slot->header->fog_colors[MAP_FOG_INDEX(((MapRecord *)slot->records)[player_state.map_index])];
-    if ((map_draw_state.color_frames == 0 && COLOR_CHANGED(fog, CURRENT_RGB)) ||
-        (map_draw_state.color_frames != 0 && COLOR_CHANGED(fog, TARGET_RGB))) {
-        SOURCE_RGB[0] = CURRENT_RGB[0];
-        SOURCE_RGB[1] = CURRENT_RGB[1];
-        SOURCE_RGB[2] = CURRENT_RGB[2];
-        TARGET_RGB[0] = fog[0];
-        TARGET_RGB[1] = fog[1];
-        TARGET_RGB[2] = fog[2];
+    fog = &slot->header->fog_colors[MAP_FOG_INDEX(((MapRecord *)slot->records)[player_state.map_index])];
+    if ((map_draw_state.color_frames == 0 && memcmp(fog, &map_draw_state.current_fog_color.base, sizeof(MapFogRgb))) ||
+        (map_draw_state.color_frames != 0 && memcmp(fog, &map_draw_state.current_fog_color.target, sizeof(MapFogRgb)))) {
+        map_draw_state.current_fog_color.source = map_draw_state.current_fog_color.base;
+        map_draw_state.current_fog_color.target.red = fog[0];
+        map_draw_state.current_fog_color.target.green = fog[1];
+        map_draw_state.current_fog_color.target.blue = fog[2];
         map_draw_state.color_frames = MAP_FADE_FRAMES;
     }
     /* The color timer stops on the last interpolated value without a final copy. */
@@ -145,10 +140,13 @@ void Map_UpdateDrawState(void) {
         color_in = MAP_FADE_FRAMES - map_draw_state.color_frames;
         color_out /= (f32)MAP_FADE_FRAMES;
         color_in /= (f32)MAP_FADE_FRAMES;
-        for (i = 0; i < 3; i++) {
-            value = (int)(SOURCE_RGB[i] * color_out + TARGET_RGB[i] * color_in);
-            CURRENT_RGB[i] = value > 0xFF ? 0xFF : value;
-        }
+        
+        value = (int)(map_draw_state.current_fog_color.source.red * color_out + map_draw_state.current_fog_color.target.red * color_in);
+        map_draw_state.current_fog_color.base.red = MIN(value, 0xFF);
+        value = (int)(map_draw_state.current_fog_color.source.green * color_out + map_draw_state.current_fog_color.target.green * color_in);
+        map_draw_state.current_fog_color.base.green = MIN(value, 0xFF);
+        value = (int)(map_draw_state.current_fog_color.source.blue * color_out + map_draw_state.current_fog_color.target.blue * color_in);
+        map_draw_state.current_fog_color.base.blue = MIN(value, 0xFF);
     }
 
     /* Refresh the loaded slots before applying the ambient light adjustments. */

@@ -109,7 +109,7 @@ void GameLoop_ResetSystems(int arg) {
 /* The game proper: places the player (new game) or resumes a loaded one, runs the main loop until
    GameStatus.bit9 is set, then waits for the sound loads to end. */
 void GameLoop_Run(int arg) {
-    MapSlotUnk08 *header;
+    MapHeader *header;
     u8 saved;
     u8 draw_game;
     f32 delta_time;
@@ -118,7 +118,7 @@ void GameLoop_Run(int arg) {
     Map_LoadAtOnce(arg);
     if (save_loaded == 0) {
         PlayTime_Start();
-        header = (MapSlotUnk08 *)map_slots[0].header;
+        header = map_slots[0].header;
         player_state.position.x = header->player_start_x;
         player_state.position.y = header->player_start_y;
         player_state.position.z = header->player_start_z;

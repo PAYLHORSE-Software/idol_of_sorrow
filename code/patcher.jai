@@ -3,6 +3,7 @@
 //
 
 #load "ps2_iso.jai";
+#load "unpack.jai";
 
 DEFAULT_OUTPUT :: "kfiv_sorrow.iso";
 

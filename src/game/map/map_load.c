@@ -123,10 +123,10 @@ void MapLoad_FinishAndEnter(void) {
         map_load_steps[map_load_state.step]();
     } while (map_load_state.step != MAP_LOAD_STEP_IDLE);
     Map_MakeCurrent(current_map_slot == 0);
-    player_state.position.x = ((MapSlotUnk08 *)map_slots[current_map_slot].header)->player_start_x;
-    player_state.position.y = ((MapSlotUnk08 *)map_slots[current_map_slot].header)->player_start_y;
-    player_state.position.z = ((MapSlotUnk08 *)map_slots[current_map_slot].header)->player_start_z;
-    player_state.rotation.y = ((MapSlotUnk08 *)map_slots[current_map_slot].header)->player_start_heading;
+    player_state.position.x = map_slots[current_map_slot].header->player_start_x;
+    player_state.position.y = map_slots[current_map_slot].header->player_start_y;
+    player_state.position.z = map_slots[current_map_slot].header->player_start_z;
+    player_state.rotation.y = map_slots[current_map_slot].header->player_start_heading;
     map_load_request.map = 0xFFFF;
     map_load_committed = 0;
     player_state.fall_speed = player_state.strafe_speed = player_state.walk_speed = 0.0f;

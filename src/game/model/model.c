@@ -279,7 +279,7 @@ void Model_DrawSkinned(ModelInstance *model) {
     packet += 2;
     *(u64 *)packet = 0xE;
     packet += 2;
-    *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_colour;
+    *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_color;
     packet += 2;
     *packet++ = 0x3D;
     *packet++ = 0;
@@ -425,7 +425,7 @@ void Model_DrawSkinnedTwoPass(ModelInstance *model) {
     packet += 2;
     *(u64 *)packet = 0xE;
     packet += 2;
-    *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_colour;
+    *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_color;
     packet += 2;
     *packet++ = 0x3D;
     *packet++ = 0;
@@ -891,7 +891,7 @@ void Model_DrawPosed(ModelInstance *model) {
         packet += 2;
         *(u64 *)packet = 0xE;
         packet += 2;
-        *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_colour;
+        *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_color;
         packet += 2;
         *packet++ = 0x3D;
         *packet++ = 0;
@@ -1007,7 +1007,7 @@ void Model_DrawPosedPrebuilt(ModelInstance *model) {
         packet += 2;
         *(u64 *)packet = 0xE;
         packet += 2;
-        *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_colour;
+        *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_color;
         packet += 2;
         *packet++ = 0x3D;
         *packet++ = 0;
@@ -1115,7 +1115,7 @@ void Model_DrawPosedDepthByPart(ModelInstance *model) {
         packet += 2;
         *(u64 *)packet = 0xE;
         packet += 2;
-        *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_colour;
+        *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_color;
         packet += 2;
         *packet++ = 0x3D;
         *packet++ = 0;
@@ -1247,7 +1247,7 @@ void Model_DrawPosedWithAlpha(ModelInstance *model) {
         packet += 2;
         *(u64 *)packet = 0xE;
         packet += 2;
-        *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_colour;
+        *(u64 *)packet = ((MapFogBlockValues *)model->fog_block)->fog_color;
         packet += 2;
         *packet++ = 0x3D;
         *packet++ = 0;

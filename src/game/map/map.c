@@ -38,7 +38,7 @@
 #include "sorrow.h"
 
 #define FOG_COLOR() \
-    ((u64)map_draw_state.current_fog_color.red | ((u64)map_draw_state.current_fog_color.green << 8) | ((u64)map_draw_state.current_fog_color.blue << 16) | \
+    ((u64)map_draw_state.current_fog_color.base.red | ((u64)map_draw_state.current_fog_color.base.green << 8) | ((u64)map_draw_state.current_fog_color.base.blue << 16) | \
      ((u64)0x80 << 24))
 #define USABLE(node) (!((node)->flags & MAP_RECORD_HIDDEN))
 #define IN_X(node) ((node)->left - margin <= point[0] && point[0] <= (node)->right + margin)
@@ -77,7 +77,7 @@ u8 freecam_draw = 0xFF;
 void Map_DrawRecords(int mode) {
     MapSlot *slot;
     MapDrawRecord *record;
-    MapSlotUnk08 *header;
+    MapHeader *header;
     int map;
     int active;
     int flags;
@@ -128,7 +128,7 @@ void Map_DrawRecords(int mode) {
             // @sorrow: unify with FreeCamera
             if (game_status.freecam) {
                 record = (MapDrawRecord*)slot->records;
-                count = ((MapSlotUnk08*)slot->header)->record_count;
+                count = slot->header->record_count;
             }
             for (index = 0; (game_status.freecam) ? (index < count) : (record != NULL); index++, record = record->next) {
                 if (game_status.freecam) {
@@ -213,7 +213,7 @@ void Map_DrawRecords(int mode) {
 void Map_DrawLateRecords(int mode) {
     MapSlot *slot;
     MapDrawRecord *record;
-    MapSlotUnk08 *header;
+    MapHeader *header;
     int map;
     int active;
     int flags;
@@ -260,7 +260,7 @@ void Map_DrawLateRecords(int mode) {
             // @sorrow: unify with FreeCamera
             if (game_status.freecam) {
                 record = (MapDrawRecord *)slot->records;
-                count = ((MapSlotUnk08 *)slot->header)->record_count;
+                count = slot->header->record_count;
             }
             for (index = 0; (game_status.freecam) ? (index < count) : (record != NULL); index++, record = record->next) {
                 if (game_status.freecam) {
@@ -359,7 +359,7 @@ void Map_ParseFile(int map) {
     // match: set twice, the compiler no longer knows the slot is not the memory block, so the store
     // in the loop below makes it read memory->file_base again afterwards
     MapSlot *slot = NULL;
-    MapSlotUnk08 *header;
+    MapHeader *header;
     char *cursor;
     char *work;
     u32 *packet;
@@ -371,7 +371,7 @@ void Map_ParseFile(int map) {
     slot = &map_slots[map];
     memset(map_slot_objects[map], 0, sizeof(map_slot_objects[map]));
     memset(entity_pool[map], 0, sizeof(entity_pool[map]));
-    header = (MapSlotUnk08 *)memory->file_base;
+    header = (MapHeader*)memory->file_base;
     work = memory->work_cursor;
 
     /* the working memory: the models, then the two tables of the slot */
@@ -393,7 +393,7 @@ void Map_ParseFile(int map) {
 
     /* the file: its fixed parts, then the tables whose sizes the header gives */
     cursor = (char *)header;
-    slot->header = (MapHeader *)cursor;
+    slot->header = (MapHeader*)cursor;
     cursor = (char *)header + 0x80;
     slot->fog_blocks = (MapFogBlock *)cursor;
     cursor = (char *)header + 0x480;
@@ -465,7 +465,7 @@ void Map_BuildModels(int map) {
     int next;
     MapSlotMemory *memory = &map_slot_memory[map];
     MapSlot *slot = &map_slots[map];
-    MapSlotUnk08 *header = (MapSlotUnk08 *)memory->file_base;
+    MapHeader *header = (MapHeader *)memory->file_base;
     int record_count;
     MapRecordBounds *record;
     MapRecordBounds *other;
@@ -665,7 +665,7 @@ void Map_MakeCurrent(int map) {
         } else if (loading == slot && sound_load_queue.next_map_slot != slot) {
             sound_load_queue.next_map_slot = NULL;
         }
-        sound_load_queue.bgm_id = ((MapSlotUnk08 *)map_slots[map].header)->sound_bank_file_index;
+        sound_load_queue.bgm_id = map_slots[map].header->sound_bank_file_index;
         sound_load_queue.bgm_load_pending = 1;
         MapScroll_CarryPairs(map == 0, map);
     }
@@ -681,7 +681,7 @@ void Map_OffsetRecords(int map, f32 *offset) {
     slot = &map_slots[map];
     record = (MapRecordBounds *)slot->records;
     if (record != NULL) {
-        count = ((MapSlotUnk08 *)slot->header)->record_count;
+        count = slot->header->record_count;
         if (count != 0) {
             remaining = count;
             do {
@@ -717,7 +717,7 @@ void Map_PlaceRecordModels(int map) {
 
     record = (MapRecordBounds *)slot->records;
     if (record != NULL) {
-        count = ((MapSlotUnk08 *)slot->header)->record_count;
+        count = slot->header->record_count;
         model = record->model;
         for (i = 0; i < count; i++, record++, model++) {
             Vector_Copy(&model->position, record->position);
@@ -968,7 +968,7 @@ void Map_RunFreeCamera(void) {
             MapFogBlockValues *fog;
             u64 color;
             fog = (MapFogBlockValues *)&map_draw_state.current_fog_block;
-            color = (fog->fog_colour & 0xFFFFFF) | 0x80000000ULL;
+            color = (fog->fog_color & 0xFFFFFF) | 0x80000000ULL;
             game_dbuff_clear_color[0] = color;
             game_dbuff_clear_color[30] = color;
             game_dbuff_context2_clear_color[0] = color;
@@ -1120,7 +1120,7 @@ void Map_RunFreeCamera(void) {
             
             if (debug_options.mouse_camera) {
                 yaw += mouse_state.x * (debug_options.mouse_sensitivity[0] * 0.01);
-                pitch += -mouse_state.y * (debug_options.mouse_sensitivity[1] * 0.01);
+                pitch += mouse_state.y * (debug_options.mouse_sensitivity[1] * 0.01);
                 mouse_state.x = 0;
                 mouse_state.y = 0;
             }
@@ -1287,7 +1287,7 @@ void Map_DrawFreeCameraView(void) {
         slot = &map_slots[map];
         record = (MapDrawRecord *)slot->records;
         if (slot->loaded != 0) {
-            for (i = 0; i < ((MapSlotUnk08 *)slot->header)->record_count; i++, record++) {
+            for (i = 0; i < slot->header->record_count; i++, record++) {
                 if (!(record->flags & MAP_RECORD_BACKDROP)) {
                     if (record->flags & MAP_RECORD_CURRENT_BLOCKS) {
                         record->model->light_block = (s32)&map_draw_state.current_light_block;
@@ -1585,10 +1585,10 @@ void Map_StretchOffscreenToScreen(void) {
    does this between its two views). */
 void Map_CoverScreenWithMapTint(void) {
     MapSlot *slot;
-    MapSlotUnk08 *header;
+    MapHeader *header;
 
     slot = &map_slots[current_map_slot];
-    header = (MapSlotUnk08 *)slot->header;
+    header = slot->header;
     GsDraw_FillScreen(header->screen_tint_red, header->screen_tint_green, header->screen_tint_blue, header->screen_tint_alpha, 0x44);
 }
 

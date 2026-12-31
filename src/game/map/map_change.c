@@ -296,7 +296,7 @@ void MapChange_WaitForRead(void) {
 void MapChange_SetUpMap(void) {
     MapSlot *slot = &map_slots[0];
     MapObject *object;
-    MapSlotUnk08 *header;
+    MapHeader *header;
     f32 sine;
     f32 cosine;
 
@@ -347,7 +347,7 @@ void MapChange_SetUpMap(void) {
     Game_MarkMapVisited(map_slots[0].tag);
     Script_Init(map_slots[0].script);
     Script_Start(0x7FFF, 0);
-    sound_load_queue.bgm_id = ((MapSlotUnk08 *)map_slots[0].header)->sound_bank_file_index;
+    sound_load_queue.bgm_id = map_slots[0].header->sound_bank_file_index;
     sound_load_queue.bgm_load_pending = 1;
     Sound_StopAll(1);
     sound_load_queue.next_map_slot = &map_slots[0];

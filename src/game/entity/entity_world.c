@@ -72,7 +72,7 @@ void Entity_InitFromMapSpawns(int map) {
     entity = entity_pool[map];
     spawn_info = map_spawn_infos[map];
     model = memory->entity_models;
-    map_spawn_counts[map] = ((MapSlotUnk08 *)slot->header)->spawn_count;
+    map_spawn_counts[map] = slot->header->spawn_count;
     memset(entity, 0, sizeof(entity_pool[map]));
     memset(entity_by_spawn_id[map], 0, sizeof(entity_by_spawn_id[map]));
     count = map_spawn_counts[map];
@@ -588,7 +588,7 @@ static MapRecordBounds *Entity_FindMapRecordUnder(Entity *entity) {
     for (map = 0; map < 2; map++) {
         if (slots[map]->loaded != 0) {
             record = (MapRecordBounds *)slots[map]->records;
-            for (i = 0; i < ((MapSlotUnk08 *)slots[map]->header)->record_count; i++, record++) {
+            for (i = 0; i < slots[map]->header->record_count; i++, record++) {
                 if (record->record_flags & MAP_RECORD_HIDDEN) {
                     continue;
                 }
@@ -627,7 +627,7 @@ static MapRecordBounds *Entity_FindMapRecordUnder(Entity *entity) {
     for (map = 0; map < 2; map++) {
         if (slots[map]->loaded != 0) {
             record = (MapRecordBounds *)slots[map]->records;
-            for (i = 0; i < ((MapSlotUnk08 *)slots[map]->header)->record_count; i++, record++) {
+            for (i = 0; i < slots[map]->header->record_count; i++, record++) {
                 if (record->record_flags & MAP_RECORD_HIDDEN) {
                     continue;
                 }

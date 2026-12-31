@@ -196,7 +196,7 @@ static int MapViewer_Load(void) {
     bounds_max.z = bounds_max.y = bounds_max.x = float_lowest_value[0];
     for (i = 0; i < 2; i++) {
         if (map_slots[i].loaded != 0 && MapViewer_IsKingsMapUsable(map_slots[i].tag) != 0) {
-            count = ((MapSlotUnk08 *)map_slots[i].header)->record_count;
+            count = map_slots[i].header->record_count;
             record = (MapRecordBounds *)map_slots[i].records;
             for (j = 0; j < count; j++, record++) {
                 if (bounds_min.x > record->box_lowest[0]) {
@@ -750,7 +750,7 @@ static void MapViewer_DrawKingsMap(void) {
                 case MAP_TAG_PALACE_OF_OATH_EXTERIOR:
                     break;
                 default:
-                    for (i = 0; i < ((MapSlotUnk08 *)slot->header)->record_count; i++, record++) {
+                    for (i = 0; i < slot->header->record_count; i++, record++) {
                         flags = record->flags;
                         if (flags & MAP_RECORD_HIDDEN) {
                             continue;

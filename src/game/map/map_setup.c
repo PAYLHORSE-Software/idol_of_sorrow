@@ -233,7 +233,7 @@ void MapSetup_EarthFolksVillage(int map) {
     block[2].always_zero_a = block[2].always_zero_b = 0.0f;
     block[2].fog_base_value = -43.40425f;
     block[2].fog_inverse_depth_scale = 238723.4f;
-    block[2].fog_colour = 0;
+    block[2].fog_color = 0;
     light[4].light1_direction_y = 0.0f;
     light[4].light1_direction_z = 0.0f;
     light[4].light1_direction_x = -1.57f;
@@ -256,14 +256,14 @@ void MapSetup_CavernOfLava(int map) {
         ((MapFogBlockValues *)slot->fog_blocks)[5].always_zero_a = ((MapFogBlockValues *)slot->fog_blocks)[5].always_zero_b = 0.0f;
         ((MapFogBlockValues *)slot->fog_blocks)[5].fog_base_value = -28.333328f;
         ((MapFogBlockValues *)slot->fog_blocks)[5].fog_inverse_depth_scale = 113333.336f;
-        ((MapFogBlockValues *)slot->fog_blocks)[5].fog_colour = 0x8C8C8C;
+        ((MapFogBlockValues *)slot->fog_blocks)[5].fog_color = 0x8C8C8C;
     } else {
         fog = (MapFogBlockValues *)slot->fog_blocks;
         lights = slot->light_blocks;
         fog[5].always_zero_a = fog[5].always_zero_b = 0.0f;
         fog[5].fog_base_value = -318.75f;
         fog[5].fog_inverse_depth_scale = 1.1475e+06f;
-        fog[5].fog_colour = 0;
+        fog[5].fog_color = 0;
         lights[9].colors[3].x = 169.0f / 255.0f;
         lights[9].colors[3].y = 86.0f / 255.0f;
         lights[9].directions[0][0] = 0.0f;
@@ -355,15 +355,15 @@ void MapSetup_OceanShore(int map) {
         fog[0].always_zero_a = fog[0].always_zero_b = 0.0f;
         fog[0].fog_base_value = -9.705887f;
         fog[0].fog_inverse_depth_scale = 476470.62f;
-        fog[0].fog_colour = 0;
+        fog[0].fog_color = 0;
         fog[1].always_zero_a = fog[1].always_zero_b = 0.0f;
         fog[1].fog_base_value = 2.0588226f;
         fog[1].fog_inverse_depth_scale = 455294.1f;
-        fog[1].fog_colour = 0;
+        fog[1].fog_color = 0;
         fog[4].always_zero_a = fog[4].always_zero_b = 0.0f;
         fog[4].fog_base_value = -9.705887f;
         fog[4].fog_inverse_depth_scale = 476470.62f;
-        fog[4].fog_colour = 0;
+        fog[4].fog_color = 0;
     }
 }
 
@@ -420,11 +420,11 @@ void MapSetup_DarkSanctuary(int map) {
         fog[1].always_zero_a = fog[1].always_zero_b = 0.0f;
         fog[1].fog_base_value = 46.666664f;
         fog[1].fog_inverse_depth_scale = 166666.67f;
-        fog[1].fog_colour = 0;
+        fog[1].fog_color = 0;
         fog[2].always_zero_a = fog[2].always_zero_b = 0.0f;
         fog[2].fog_base_value = 1.6666718f;
         fog[2].fog_inverse_depth_scale = 405333.34f;
-        fog[2].fog_colour = 0;
+        fog[2].fog_color = 0;
     }
 }
 
@@ -440,11 +440,11 @@ void MapSetup_KingsThroneAlcoves(int map) {
         fog[2].always_zero_a = fog[2].always_zero_b = 0.0f;
         fog[2].fog_base_value = -127.5f;
         fog[2].fog_inverse_depth_scale = 382500.0f;
-        fog[2].fog_colour = 0;
+        fog[2].fog_color = 0;
         fog[3].always_zero_a = fog[3].always_zero_b = 0.0f;
         fog[3].fog_base_value = -127.5f;
         fog[3].fog_inverse_depth_scale = 382500.0f;
-        fog[3].fog_colour = 0;
+        fog[3].fog_color = 0;
         light[1].ambient_red = 76.0f / 255.0f;
         light[1].ambient_green = 76.0f / 255.0f;
         light[1].ambient_blue = 79.0f / 255.0f;

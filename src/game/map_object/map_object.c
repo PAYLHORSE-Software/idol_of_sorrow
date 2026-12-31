@@ -139,7 +139,7 @@ void MapObject_InitMap(int map) {
         MAP_OBJECT_BITS(object)->in_view_previous = FALSE;
     }
     plain_draw_list[map] = NULL;
-    for (i = ((MapSlotUnk08 *)map_slots[map].header)->plain_object_model_count - 1; i >= 0; i--) {
+    for (i = map_slots[map].header->plain_object_model_count - 1; i >= 0; i--) {
         for (object = &map_slot_objects[map][count - 1], j = count - 1; j >= 0; j--, object--) {
             if (MAP_OBJECT_DEF_WORD(object) & MAP_OBJECT_DEF_UNLISTED) {
                 continue;
@@ -155,7 +155,7 @@ void MapObject_InitMap(int map) {
         }
     }
     jointed_draw_list[map] = NULL;
-    for (i = ((MapSlotUnk08 *)map_slots[map].header)->skinned_object_model_count - 1; i >= 0; i--) {
+    for (i = map_slots[map].header->skinned_object_model_count - 1; i >= 0; i--) {
         for (object = &map_slot_objects[map][count - 1], j = count - 1; j >= 0; j--, object--) {
             if (MAP_OBJECT_DEF_WORD(object) & MAP_OBJECT_DEF_UNLISTED) {
                 continue;

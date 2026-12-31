@@ -7,6 +7,7 @@
 #include "collision/collision.h"
 #include "gfx/screen.h"
 #include "gfx/texture.h"
+#include "sorrow_gs.h"
 
 /* a map's flag block, MapSlot.flag_blocks[n] */
 typedef struct {
@@ -27,15 +28,15 @@ typedef struct {
 #define MAP_RECORD_BITS(record) ((MapRecordBits *)(record))
 
 /* Four header colors copied together. The draw state reuses the middle two for the fade. */
-typedef struct {
-    u8 red;                         /* 0x00 */
-    u8 green;                       /* 0x01 */
-    u8 blue;                        /* 0x02 */
-    char pad03[0x01];
-    u8 fade_from[4];                /* 0x04 saved when the target changes */
-    u8 fade_to[4];                  /* 0x08 */
-    s32 pad0C;
-} MapFogColor;
+// typedef struct {
+//     u8 red;                         /* 0x00 */
+//     u8 green;                       /* 0x01 */
+//     u8 blue;                        /* 0x02 */
+//     char pad03[0x01];
+//     u8 fade_from[4];                /* 0x04 saved when the target changes */
+//     u8 fade_to[4];                  /* 0x08 */
+//     s32 pad0C;
+// } MapFogColor;
 
 /* Fog parameters filled in by the per-map setup functions. */
 typedef struct {
@@ -43,7 +44,7 @@ typedef struct {
     f32 always_zero_b;              /* 0x04 float that fog setup always writes as 0.0 */
     f32 fog_base_value;             /* 0x08 constant term of the fog curve */
     f32 fog_inverse_depth_scale;    /* 0x0C 1/depth term of the fog curve */
-    s64 fog_colour;                 /* 0x10 fog colour, sent as a GS fog word */
+    s64 fog_color;                  /* 0x10 fog color, sent as a GS fog word */
     char pad18[0x08];
 } MapFogBlockValues;
 
@@ -52,6 +53,16 @@ typedef struct {
     u8 green;
     u8 blue;
 } MapFogRgb;
+
+typedef struct {
+    MapFogRgb base;
+    u8 base_alpha;
+    MapFogRgb source;
+    u8 source_alpha;
+    MapFogRgb target;
+    u8 target_alpha;
+    u8 pad12[4];
+} MapFogColor;
 
 /* One of the 32 blocks in MapSlot.fog_blocks. The GS fog word is blended one byte at a time. */
 typedef union {
@@ -269,20 +280,62 @@ typedef struct {
 } MapSlotPackets;
 
 /* what MapSlot.header points at: the loaded map's header, as Sound_ReadMapBankFileStep reads it */
+// typedef struct {
+//     char pad00[0x20];
+//     s32 item_models_offset;         /* 0x20 from the header to the item models: sized blocks, a model then its texture per kind */
+//     char pad24[0x18];
+//     u16 record_count;               /* 0x3C how many MapSlot.records there are */
+//     char pad3E[0x06];
+//     u16 item_count;                 /* 0x44 how many fixed items (MapItemDef) the map has */
+//     char pad46[0x0A];
+//     u8 fog_colors[4][4];            /* 0x50 selected by bits 24 and 25 of the record */
+//     char pad60[0x10];
+//     s8 file_index;                  /* 0x70 passed to sprintf as the file-name index */
+//     u8 light_block;                 /* 0x71 which block of MapDrawState.light_blocks the items lying in the map are drawn with */
+//     char pad72[0x0A];
+//     f32 draw_distance;              /* 0x7C positive values enable distance culling */
+// } MapHeader;
+
 typedef struct {
-    char pad00[0x20];
-    s32 item_models_offset;         /* 0x20 from the header to the item models: sized blocks, a model then its texture per kind */
-    char pad24[0x18];
-    u16 record_count;               /* 0x3C how many MapSlot.records there are */
-    char pad3E[0x06];
-    u16 item_count;                 /* 0x44 how many fixed items (MapItemDef) the map has */
-    char pad46[0x0A];
-    u8 fog_colors[4][4];            /* 0x50 selected by bits 24 and 25 of the record */
-    char pad60[0x10];
-    s8 file_index;                  /* 0x70 passed to sprintf as the file-name index */
-    u8 light_block;                 /* 0x71 which block of MapDrawState.light_blocks the items lying in the map are drawn with */
-    char pad72[0x0A];
-    f32 draw_distance;              /* 0x7C positive values enable distance culling */
+    s32 file_size;
+    s32 record_models_offset;
+    s32 record_collision_offset;
+    s32 object_model_offset;
+    s32 skinned_object_model_offset;
+    s32 object_collision_offset;
+    s32 object_motion_offset;
+    char pad1C[0x04];
+    s32 item_models_offset;
+    s32 packet_table_offset;
+    s32 sound_bank_offset;
+    u16 record_model_count;
+    char pad2E[0x02];
+    u16 plain_object_model_count;
+    u16 skinned_object_model_count;
+    u16 object_collision_count;
+    u16 object_motion_count;
+    char pad38[0x02];
+    u16 extra_model_count;
+    u16 record_count;
+    u16 flag_block_count;
+    u16 object_count;
+    u16 spawn_count;
+    u16 item_count;
+    char pad46[0x06];
+    s32 script_offset;
+    u8 fog_colors[4][4];
+    f32 player_start_x;
+    f32 player_start_y;
+    f32 player_start_z;
+    f32 player_start_heading;
+    s8 sound_bank_file_index;
+    u8 light_block;
+    char pad72[0x06];
+    u8 screen_tint_red;
+    u8 screen_tint_green;
+    u8 screen_tint_blue;
+    u8 screen_tint_alpha;
+    f32 draw_distance;
 } MapHeader;
 
 /* one 0x60-byte entry of map_slots, indexed by the current map/slot current_map_slot */
@@ -360,44 +413,44 @@ typedef struct MapSlot {
 #define MAP_TAG_TREASURY                         0x74
 
 /* what MapSlot.header points at */
-typedef struct {
-    s32 file_size;                  /* 0x00 how long the map file's first part is */
-    s32 record_models_offset;       /* 0x04 offset in the file of the record models (ModelFile, back to back) */
-    s32 record_collision_offset;    /* 0x08 offset of the record collision meshes */
-    s32 object_model_offset;        /* 0x0C offset of the plain object models */
-    s32 skinned_object_model_offset; /* 0x10 offset of the jointed object models (Model_SetUpSkinned) */
-    s32 object_collision_offset;    /* 0x14 offset of the object collision meshes */
-    s32 object_motion_offset;       /* 0x18 offset of the object motions (ModelMotion_LoadFile) */
-    char pad1C[0x08];
-    s32 packet_table_offset;        /* 0x24 offset in the file of what MapSlot.packet_data points at */
-    s32 sound_bank_offset;          /* 0x28 offset in the file of what MapSlot.sound_bank points at */
-    u16 record_model_count;         /* 0x2C how many entries MapSlot.record_model_table and sound_bank_offset have */
-    char pad2E[0x02];
-    u16 plain_object_model_count;   /* 0x30 how many plain object models there are */
-    u16 skinned_object_model_count; /* 0x32 how many jointed object models */
-    u16 object_collision_count;     /* 0x34 how many object collision meshes */
-    u16 object_motion_count;        /* 0x36 how many object motions */
-    char pad38[0x02];
-    u16 extra_model_count;          /* 0x3A how many models MapSlotMemory.extra_models has room for */
-    u16 record_count;               /* 0x3C how many MapSlot.records there are */
-    u16 flag_block_count;           /* 0x3E how many MapSlot.flag_blocks there are */
-    u16 object_count;               /* 0x40 how many map objects (and object records) the map has */
-    u16 spawn_count;                /* 0x42 how many entity spawn records (EntitySpawnInfo) the map has */
-    u16 item_count;                 /* 0x44 how many fixed items (MapItemDef) the map has */
-    char pad46[0x06];
-    s32 script_offset;              /* 0x4C offset in the file of what MapSlot.script points at */
-    MapFogColor fog_color;          /* 0x50 becomes MapDrawState.current_fog_color when the map becomes current */
-    f32 player_start_x;             /* 0x60 where the player starts: x */
-    f32 player_start_y;             /* 0x64 y */
-    f32 player_start_z;             /* 0x68 z */
-    f32 player_start_heading;       /* 0x6C and the heading */
-    s8 sound_bank_file_index;       /* 0x70 becomes SoundLoadQueue.bgm_id */
-    char pad71[0x07];
-    u8 screen_tint_red;             /* 0x78 passed to Wobble_DrawRippledModel with the three after it */
-    u8 screen_tint_green;           /* 0x79 green of that colour */
-    u8 screen_tint_blue;            /* 0x7A blue of that colour */
-    u8 screen_tint_alpha;           /* 0x7B alpha of that colour; Wobble takes all four as one colour */
-} MapSlotUnk08;
+// typedef struct {
+//     s32 file_size;                  /* 0x00 how long the map file's first part is */
+//     s32 record_models_offset;       /* 0x04 offset in the file of the record models (ModelFile, back to back) */
+//     s32 record_collision_offset;    /* 0x08 offset of the record collision meshes */
+//     s32 object_model_offset;        /* 0x0C offset of the plain object models */
+//     s32 skinned_object_model_offset; /* 0x10 offset of the jointed object models (Model_SetUpSkinned) */
+//     s32 object_collision_offset;    /* 0x14 offset of the object collision meshes */
+//     s32 object_motion_offset;       /* 0x18 offset of the object motions (ModelMotion_LoadFile) */
+//     char pad1C[0x08];
+//     s32 packet_table_offset;        /* 0x24 offset in the file of what MapSlot.packet_data points at */
+//     s32 sound_bank_offset;          /* 0x28 offset in the file of what MapSlot.sound_bank points at */
+//     u16 record_model_count;         /* 0x2C how many entries MapSlot.record_model_table and sound_bank_offset have */
+//     char pad2E[0x02];
+//     u16 plain_object_model_count;   /* 0x30 how many plain object models there are */
+//     u16 skinned_object_model_count; /* 0x32 how many jointed object models */
+//     u16 object_collision_count;     /* 0x34 how many object collision meshes */
+//     u16 object_motion_count;        /* 0x36 how many object motions */
+//     char pad38[0x02];
+//     u16 extra_model_count;          /* 0x3A how many models MapSlotMemory.extra_models has room for */
+//     u16 record_count;               /* 0x3C how many MapSlot.records there are */
+//     u16 flag_block_count;           /* 0x3E how many MapSlot.flag_blocks there are */
+//     u16 object_count;               /* 0x40 how many map objects (and object records) the map has */
+//     u16 spawn_count;                /* 0x42 how many entity spawn records (EntitySpawnInfo) the map has */
+//     u16 item_count;                 /* 0x44 how many fixed items (MapItemDef) the map has */
+//     char pad46[0x06];
+//     s32 script_offset;              /* 0x4C offset in the file of what MapSlot.script points at */
+//     MapFogColor fog_color;          /* 0x50 becomes MapDrawState.current_fog_color when the map becomes current */
+//     f32 player_start_x;             /* 0x60 where the player starts: x */
+//     f32 player_start_y;             /* 0x64 y */
+//     f32 player_start_z;             /* 0x68 z */
+//     f32 player_start_heading;       /* 0x6C and the heading */
+//     s8 sound_bank_file_index;       /* 0x70 becomes SoundLoadQueue.bgm_id */
+//     char pad71[0x07];
+//     u8 screen_tint_red;             /* 0x78 passed to Wobble_DrawRippledModel with the three after it */
+//     u8 screen_tint_green;           /* 0x79 green of that colour */
+//     u8 screen_tint_blue;            /* 0x7A blue of that colour */
+//     u8 screen_tint_alpha;           /* 0x7B alpha of that colour; Wobble takes all four as one colour */
+// } MapSlotUnk08;
 
 /* a MapRecord (entity/entity.h) as the map code reads it */
 typedef struct {
