@@ -343,22 +343,33 @@ f32 lerp_scroll_offset (f32 offset_a, f32 offset_b, f32 alpha, f32 period) {
 }
 
 
-#define MAX_MODEL_INTERP_ENTRIES 1024
+#define MODEL_HASH_BITS 10
+#define MODEL_HASH_COUNT (1 << MODEL_HASH_BITS)
+#define MAX_MODEL_INTERP_ENTRIES MODEL_HASH_COUNT
 
+#define ROOT_HASH_BITS 9
+#define ROOT_HASH_COUNT (1 << ROOT_HASH_BITS)
 #define MAX_ROOT_INTERP_ENTRIES EFFECT_BASE_ROOT_INTERP + EFFECT_COUNT
 
 static int interp_table_index;
 static bool model_interp_enabled;
 
 static Model_Interp_Entry model_interp_table [2][MAX_MODEL_INTERP_ENTRIES] __attribute__((aligned(64)));
-
 static Model_Transform model_transforms [2][MAX_MODEL_INTERP_ENTRIES] __attribute__((aligned(64)));
 static int model_transform_cursor;
 
+// @NOTE(payl): effect & script are directly indexed, hence MAX_ROOT_INTERP_ENTRIES vs. ROOT_HASH_COUNT
 static Model_Transform root_transforms[2][MAX_ROOT_INTERP_ENTRIES] __attribute__((aligned(64)));
 static ModelInstance* root_models[2][MAX_ROOT_INTERP_ENTRIES];
+static u16 root_hash[ROOT_HASH_COUNT];
 
 static int script_interp_index;
+
+#define KNUTH_GOLDEN_RATIO_32 2654435769U
+static inline u32 knuth_hash (void* target, u32 hash_bits) {
+    u32 address = (u32)target;
+    return ((address >> 4) * KNUTH_GOLDEN_RATIO_32) >> (32 - hash_bits);
+}
 
 void model_interp_begin () {
     LinkedPoint *node;
@@ -368,6 +379,7 @@ void model_interp_begin () {
     memset(model_interp_table[interp_table_index], 0, sizeof(model_interp_table[0]));
     model_transform_cursor = 0;
     memset(root_models[interp_table_index], 0, sizeof(root_models[0]));
+    memset(root_hash, 0, sizeof(root_hash));
     model_interp_enabled = true;
     
     script_interp_index = PICKUP_ROOT_INTERP + 1;
@@ -467,15 +479,24 @@ Model_Transform* get_model_transform (int target_index, ModelInstance* instance,
 }
 
 static Model_Interp_Entry* find_model_interp_entry (Model_Interp_Entry* table, ModelPart* part) {
-    u32 address = (u32)part;
-    u32 entry_index = ((address >> 4) ^ (address >> 12)) & (MAX_MODEL_INTERP_ENTRIES - 1);
-    int index;
-    for (index = 0; index < MAX_MODEL_INTERP_ENTRIES; index++) {
-        if (table[entry_index].part == NULL || table[entry_index].part == part) {
-            return &table[entry_index];
+    u32 slot = knuth_hash(part, MODEL_HASH_BITS);
+    u32 start = slot;
+    do {
+        if (!table[slot].part || (table[slot].part == part)) return &table[slot];
+        slot = (slot + 1) & (MAX_MODEL_INTERP_ENTRIES-1);
+    } while (slot != start);
+    return NULL;
+}
+
+static u16* find_root_interp_entry (ModelInstance* model) {
+    u32 slot = knuth_hash(model, ROOT_HASH_BITS);
+    u32 start = slot;
+    do {
+        if (!root_hash[slot] || (root_models[interp_table_index][root_hash[slot]-1] == model)) {
+            return &root_hash[slot];
         }
-        entry_index = (entry_index + 1) & (MAX_MODEL_INTERP_ENTRIES - 1);
-    }
+        slot = (slot + 1) & (ROOT_HASH_COUNT-1);
+    } while (slot != start);
     return NULL;
 }
 
@@ -527,11 +548,17 @@ void add_root_interp_entry (int index, ModelInstance *model) {
     Model_Transform* transform;
     Model_Transform* batch;
     int lane;
+    u16* entry;
     
     if (!model_interp_enabled) return;
     if ((u32)index >= MAX_ROOT_INTERP_ENTRIES) return;
     
     root_models[interp_table_index][index] = model;
+    
+    if (index < EFFECT_BASE_ROOT_INTERP) {
+        entry = find_root_interp_entry(model);
+        if (entry && !*entry) *entry = index + 1;
+    }
     
     transform = &root_transforms[interp_table_index][index];
     
@@ -585,17 +612,13 @@ bool build_model_interp_matrix (ModelInstance* model, f32 alpha) {
         child = model->parts[i].child;
 
         while (child) {
-            
             j = child - model->parts;
-            
             if (j < 0 || j >= model->part_count) return false;
-            
             Matrix_Multiply(
                 simul_state.model_matrices[j],
                 simul_state.model_matrices[i],
                 simul_state.model_matrices[j]
             );
-            
             child = child->sibling;
         }
     }
@@ -606,33 +629,21 @@ bool build_model_interp_matrix (ModelInstance* model, f32 alpha) {
 void build_root_interp_matrix (f32* dest, ModelInstance* model) {
     int table_index = interp_table_index;
     int prev_table_index = table_index ^ 1;
-    int i;
+    u16* entry = find_root_interp_entry(model);
+    int index = entry ? (*entry - 1) : -1;
     
-    // @TODO(payl) @Speed
-    for (i = 0; i < EFFECT_BASE_ROOT_INTERP; i++) {
-        
-        if (root_models[table_index][i] != model) continue;
-        
-        if (root_models[prev_table_index][i] != model) {
-            sceVu0CopyMatrix(dest, model->model_matrix);
-            return;
-        }
-        
+    if ((index != -1) && (root_models[prev_table_index][index] == model)) {
         lerp_model_matrix(
             dest,
-            &root_transforms[prev_table_index][i],
-            &root_transforms[table_index][i],
+            &root_transforms[prev_table_index][index],
+            &root_transforms[table_index][index],
             simul_state.frame_alpha
         );
-        
-        return;
+    } else {
+        sceVu0CopyMatrix(dest, model->model_matrix);
     }
-    
-    sceVu0CopyMatrix(dest, model->model_matrix);
-    return;
 }
 
-// XXX
 bool build_effect_interp_matrix(f32* dest, ModelInstance* model, int effect_index) {
     int table_index = interp_table_index;
     int prev_table_index = table_index ^ 1;

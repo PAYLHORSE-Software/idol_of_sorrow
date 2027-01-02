@@ -287,7 +287,10 @@ parse_ps2_iso :: (iso_file: string) -> PS2_ISO {
         
         name_str := string.{entry.name.count, entry.name.data};
         
-        // msg(.NOTE, name_str);
+        if cl.list {
+            msg(.NOTE1, name_str);
+            continue;
+        }
         
         // @@ fix/mod
         EXPEDITION_KEY :: "select/i0081.mod";

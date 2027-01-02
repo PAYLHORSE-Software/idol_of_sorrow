@@ -4,11 +4,13 @@
 
 #load "ps2_iso.jai";
 #load "kfiv.jai";
+#load "fs.jai";
 
 DEFAULT_OUTPUT :: "kfiv_sorrow.iso";
 
 Commandline_Args :: struct {
     output_path := DEFAULT_OUTPUT;
+    list: bool;
     dump_target: string;
     unpack: bool;
 } cl: Commandline_Args;
@@ -55,6 +57,9 @@ main :: () {
         if it == "-output" {
             cl.output_path = args[it_index+1];
         }
+        if it == "-list" {
+            cl.list = true;
+        }
         if it == "-dump" {
             cl.dump_target = args[it_index+1];
         }
@@ -64,6 +69,12 @@ main :: () {
     }
     
     image := parse_ps2_iso(iso_file);
+    
+    if (cl.list || cl.dump_target || cl.unpack) {
+        console_exit();
+        logn();
+        return;
+    }
     
     lassert(sorrow_elf.count);
     max_elf_size := align_up(image.elf.count, SECTOR_SIZE);
