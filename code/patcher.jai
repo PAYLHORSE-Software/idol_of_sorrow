@@ -3,9 +3,15 @@
 //
 
 #load "ps2_iso.jai";
-#load "unpack.jai";
+#load "kfiv.jai";
 
 DEFAULT_OUTPUT :: "kfiv_sorrow.iso";
+
+Commandline_Args :: struct {
+    output_path := DEFAULT_OUTPUT;
+    dump_target: string;
+    unpack: bool;
+} cl: Commandline_Args;
 
 main :: () {
     
@@ -44,6 +50,19 @@ main :: () {
     msg(.NOTE1, "patching iso...", basename);
     logn();
     
+    args := get_command_line_arguments();
+    for args {
+        if it == "-output" {
+            cl.output_path = args[it_index+1];
+        }
+        if it == "-dump" {
+            cl.dump_target = args[it_index+1];
+        }
+        if it == "-unpack" {
+            cl.unpack = true;
+        }
+    }
+    
     image := parse_ps2_iso(iso_file);
     
     lassert(sorrow_elf.count);
@@ -72,17 +91,9 @@ main :: () {
         memcpy(dest, it.src.data, it.src.count);
     }
     
-    output_path := DEFAULT_OUTPUT;
-    args := get_command_line_arguments();
-    for args {
-        if it == "-output" {
-            output_path = args[it_index+1];
-        }
-    }
-    
-    success := write_entire_file(output_path, new_iso.data, new_iso.count);
+    success := write_entire_file(cl.output_path, new_iso.data, new_iso.count);
     assert(success);
-    msg(.DEFAULT, "OK! wrote \"%\"", output_path);
+    msg(.DEFAULT, "OK! wrote \"%\"", cl.output_path);
     console_exit();
     logn();
 }
@@ -97,6 +108,7 @@ usbd_irx :: #run add_global_data(read_entire_file("pack/iop/usbd.irx").([] u8), 
 
 
 #import "Basic";
+#import "Math";
 #import "Compiler";
 #import "File";
 #import "File_Utilities";

@@ -317,6 +317,10 @@ void Player_Update(void) {
         mouse_y = 0;
     }
     if (PLAYER_IS_ON_LADDER(&player_state)) {
+        if (analog_report.move && !(held & (forward_button | back_button))) {
+            if (analog_report.walk < -0.2f) held |= forward_button;
+            else if (analog_report.walk > 0.2f) held |= back_button;
+        }
         analog_report.move = false;
         analog_report.yaw = 0.0f;
         analog_report.look = analog_report.look && (analog_report.pitch != 0.0f);
