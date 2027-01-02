@@ -128,6 +128,10 @@ void MapObject_UpdateOpeningDoor(MapObject *object) {
             offset.z = delta.x * sine + delta.z * cosine;
             Vector_Add(&object->model->position, &object->model->position, &offset);
             Vector_Copy(work, object->model->parts[1].position);
+            
+            // @sorrow :Timestep
+            add_script_interp_entry(object->model);
+            
         } else if (kind == 2) {
             if (object->door_open_flags & 1) {
                 object->model->update_bone_points(object->model);
@@ -200,6 +204,9 @@ void MapObject_UpdateClosingDoor(MapObject *object) {
             offset.z = delta.x * sine + delta.z * cosine;
             Vector_Add(&object->model->position, &object->model->position, &offset);
             Vector_Copy(work, object->model->parts[1].position);
+            
+            // @sorrow :Timestep
+            add_script_interp_entry(object->model);
         }
     } else {
         MapObject_StartAnim(object, MAP_OBJECT_ANIM_OFF);

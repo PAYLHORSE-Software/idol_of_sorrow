@@ -43,6 +43,7 @@
 #include "save/save_state.h"
 #include "ui/menu_draw.h"
 #include "entity/entity_math.h"
+#include "math/vu0.h"
 #include "sorrow.h"
 
 /* list_step of card_screen_state, the memory card save list: -1 waits for input */
@@ -1734,30 +1735,57 @@ static const KeyItemNumbers key_item_unused_numbers = { { 5, 35, 36, 53, 80, 88,
 /* Sets up the loads of the twelve key item models (the model of each one held, a stand-in file
    for the others) and chains their nodes behind the node waiting. */
 static void Menu_ChainKeyItemModels(s32 unused_arg) {
-    KeyItemNumbers numbers = key_item_numbers;
-    KeyItemNumbers unused_numbers = key_item_unused_numbers; // match: a second table is copied and never read
-    s32 i;
-
-    for (i = 0; i < 12; i++) {
-        Menu_TakeLoadBuffer(&key_item_model_loads[i]);
-        key_item_model_loads[i].callback = Menu_StepModelLoad;
-        key_item_model_loads[i].stage = 0;
-        key_item_model_loads[i].done = 0;
-        if (item_counts.bytes[numbers.number[i]] != 0) {
-            sprintf(key_item_model_loads[i].name, "menu/select/i%04d.mod", item_level_defs[numbers.number[i]].file_number);
+    // KeyItemNumbers numbers = key_item_numbers;
+    // KeyItemNumbers unused_numbers = key_item_unused_numbers; // match: a second table is copied and never read
+    // s32 i;
+    // 
+    // for (i = 0; i < 12; i++) {
+    //     Menu_TakeLoadBuffer(&key_item_model_loads[i]);
+    //     key_item_model_loads[i].callback = Menu_StepModelLoad;
+    //     key_item_model_loads[i].stage = 0;
+    //     key_item_model_loads[i].done = 0;
+    //     if (item_counts.bytes[numbers.number[i]] != 0) {
+    //         sprintf(key_item_model_loads[i].name, "menu/select/i%04d.mod", item_level_defs[numbers.number[i]].file_number);
+    //     } else {
+    //         sprintf(key_item_model_loads[i].name, "menu/equip/i7000.mod");
+    //     }
+    // }
+    // if (model_load_chain != NULL) {
+    //     model_load_chain->next = &key_item_model_loads[0];
+    // } else {
+    //     model_load_chain = &key_item_model_loads[0];
+    // }
+    // for (i = 10; i >= 0; i--) {
+    //     key_item_model_loads[i].next = &key_item_model_loads[i + 1];
+    // }
+    // key_item_model_loads[11].next = NULL;
+    
+    // @sorrow :Bugfix omit unobtained keys
+    
+    LinkNode* node;
+    LinkNode* tail = model_load_chain;
+    s32 index;
+    s32 key_slot;
+    s32 item_number;
+    
+    for (index = 0; index < 12; index++) {
+        key_slot = key_item_slots[index];
+        if (key_slot < 0) continue;
+        item_number = key_item_numbers.number[key_slot];
+        node = &key_item_model_loads[key_slot];
+        Menu_TakeLoadBuffer(node);
+        node->callback = Menu_StepModelLoad;
+        node->stage = 0;
+        node->done = 0;
+        node->next = NULL;
+        sprintf(node->name, "menu/select/i%04d.mod", item_level_defs[item_number].file_number);
+        if (tail) {
+            tail->next = node;
         } else {
-            sprintf(key_item_model_loads[i].name, "menu/equip/i7000.mod");
+            model_load_chain = node;
         }
+        tail = node;
     }
-    if (model_load_chain != NULL) {
-        model_load_chain->next = &key_item_model_loads[0];
-    } else {
-        model_load_chain = &key_item_model_loads[0];
-    }
-    for (i = 10; i >= 0; i--) {
-        key_item_model_loads[i].next = &key_item_model_loads[i + 1];
-    }
-    key_item_model_loads[11].next = NULL;
 }
 
 /* The spell cursor went on one: the model shown moves to node 2, node 1's becomes the one shown, node 1 is
@@ -4581,10 +4609,16 @@ static void Menu_UpdateKeyItems(void) {
     s32 *number;
     struct PoolPart *part;
     ChunkUpload *upload;
+    static f32 key_model_angle;
 
-    memset(view, 0, 0x40);
-    view[10] = view[5] = view[0] = 1.0f;
-    view[15] = 1.0f;
+    // memset(view, 0, 0x40);
+    // view[10] = view[5] = view[0] = 1.0f;
+    // view[15] = 1.0f;
+    
+    // @sorrow: rotate key models
+    key_model_angle = wrap_angle(key_model_angle + PREVIEW_ROT_DELTA * simul_state.menu_frame_scale);
+    sceVu0RotMatrixY(view, identity_matrix, key_model_angle);
+    
     if ((menu_buttons & PAD_UP) && menu_input_enabled != 0) {
         Sound_PlayMenu(1);
         key_item_row--;
@@ -4622,6 +4656,10 @@ static void Menu_UpdateKeyItems(void) {
             MenuTexture_Upload(texture, NULL);
             sceVu0TransMatrix(&pool_slots[31], view, positions.position[i]);
             PoolSlot_Draw((RenderSlot *)&pool_slots[31], slot_arg); // match: slot_arg is never set
+            
+            // @sorrow
+            MenuDraw_SetGsRegister(GS_REG_TEX1_1, 0);
+            
             number = &numbers.number[key_item_slots[i + key_item_row * 3]];
             if (item_counts.bytes[*number] != 0) {
                 KeyItemNameWords words = key_item_name_pens;

@@ -3,6 +3,18 @@
     <img align="right" height="112" src="res/living.png">
 </h2>
 
+### `1.1`
+_________________
+
+### Missed a Spot
+
+Secret doors added to the interpolation system, analog input on ladders fixed, and broken normals on a couple of the Key models are now patched offline.
+
+Fun fact: some of the `select` models are strikingly different from the finalized version seen in-game. Here's the Release Rock.
+
+<img src="res/c11/unga_bunga.png" width="640"/>
+
+_________________
 ### `1.0`
 _________________
 
@@ -15,8 +27,8 @@ Experiencing blurry vision while playing King's Field? See your doctor in case i
 Translucent items weren't being rendered correctly - it's been fixed with some additional code to catch those and adjust depth writes.
 
 <p float="left">
-  <img src="res/c10/herbal_liquid.png" width="160" />
-  <img src="res/c10/crystal_vial.png" width="160" />
+  <img src="res/c10/herbal_liquid.png" width="190" />
+  <img src="res/c10/crystal_vial.png" width="190" />
 </p>
 
 The draw was also using what I'm quite certain are placeholders for it's three-point directional lighting:
@@ -41,7 +53,7 @@ If this was intentional then it may as well have been flat shaded, so the implem
 
 There was also a second texture-mapped pass over models for the player render (and, incidentally, in the `PoolPart_DrawTinted` variant used for flat sprites) that I somehow managed to overlook:
 
-<img src="res/c10/envmap.png" width="480"/>
+<img src="res/c10/envmap.png" width="640"/>
 
 The final result is quite a departure from vanilla aesthetics, so it's configurable as "Menu Envmap" in the options.
 
@@ -55,6 +67,7 @@ It's done. Satisfaction guaranteed, or your bitcoins back.
 
 If there are changes to come besides fixes or a PS2 optimization pass, they'll probably be codebase related (more cleanup, fleshing out the GS interface, etc.), insofar as it's deemed worth pursuing.
 
+_________________
 ### `0.9`
 _________________
 
@@ -127,9 +140,11 @@ The IOP modules used (`usbd.irx`, `ps2mouse.irx`, `ps2kybd.irx`) are sourced fro
 
 Speaking of, this was leftover code for something referred to, at least, as a "FreeCamera" mode.
 
-<img src="res/c09/original_freecam.png" width="480"/>
+<img src="res/c09/original_freecam.png" width="640"/>
 
-Seems more like a prototype for the King's Map than anything else - but it's clearly meant to have been stubbed out, so your guess is as good as mine. It's been revamped here to operate more like the standard FromSoft freecam.
+Seems more like a prototype for the King's Map than anything else, but it's clearly meant to have been stubbed out, so your guess is as good as mine. It's been revamped here to operate more like the standard FromSoft freecam, complete with simulated entities.
+
+<img src="res/c09/sorrow_freecam.png" width="640"/>
 
 Find it on the Debug Menu 
 (or hold <img src="res/glyph/circle.png" width="20" style="vertical-align: middle;"/>
@@ -167,4 +182,4 @@ Find it on the Debug Menu
 
 Most of the added code is sequestered in `sorrow.c`. Changes made elsewhere are marked with `@sorrow`.
 
-The decomp isn't perfect, in what pertains to reflecting the original C - so do watch out for weird naming, hardcoded values already defined as constants elsewhere, etc. if you happen to be studying the code.
+The decomp isn't perfect, in what pertains to reflecting the original C, so do watch out for weird naming, hardcoded values already defined as constants elsewhere, etc. if you happen to be studying the code.

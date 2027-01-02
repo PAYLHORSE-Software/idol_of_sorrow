@@ -289,14 +289,42 @@ parse_ps2_iso :: (iso_file: string) -> PS2_ISO {
         
         // msg(.NOTE, name_str);
         
-        // @@ write out
-        // if contains(name_str, "select/i0110.mod") {
-        //     out: string;
-        //     out.data = resolve_lba(kf4dat_lba) + entry.dat_offset;
-        //     out.count = entry.padded_size;
-        //     write_entire_file("../pack/i0110.mod", out);
-        //     msg(.WARN, "<< %", name_str);
-        // }
+        // @@ fix/mod
+        EXPEDITION_KEY :: "select/i0081.mod";
+        ANCIENT_KEY :: "select/i0086.mod";
+        if contains(name_str, EXPEDITION_KEY) || contains(name_str, ANCIENT_KEY) {
+            model_file := (resolve_lba(kf4dat_lba) + entry.dat_offset).(*Key_Model_File);
+            pool_part_file := (model_file.(*u8) + model_file.part_offset).(*Pool_Part_File);
+            parts: [] Pool_Part;
+            parts.data = *pool_part_file.parts_head;
+            parts.count = pool_part_file.part_count;
+            for part: parts {
+                normals: [] Vector4;
+                normals.data = (pool_part_file.(*u8) + part.normals_offset).(*Vector4);
+                normals.count = part.normal_count;
+                for * normals it.xyz *= -1;
+            }
+            msg(.BINFO2, "& %", name_str);
+        }
+        
+        // @@ dump
+        if cl.dump_target && contains(name_str, cl.dump_target) {
+            output: string;
+            output.data = resolve_lba(kf4dat_lba) + entry.dat_offset;
+            output.count = entry.padded_size;
+            found, _, write_path := split_from_right(cl.dump_target, "/");
+            if !found write_path = cl.dump_target;
+            write_entire_file(write_path, output);
+            msg(.WARN, "<< %", name_str);
+        }
+        
+        // @@ unpack
+        if cl.unpack && contains(name_str, ".map") {
+            map_data: string;
+            map_data.data = resolve_lba(kf4dat_lba) + entry.dat_offset;
+            map_data.count = entry.padded_size;
+            array_add(*map_files, [name_str, map_data]);
+        }
         
         for * patch: dat_patches if contains(name_str, patch.label) {
             
@@ -331,6 +359,11 @@ parse_ps2_iso :: (iso_file: string) -> PS2_ISO {
     
     irx_offset := align_up(iso_file.count, SECTOR_SIZE);
     irx_lba := irx_offset / SECTOR_SIZE;
+    
+    if cl.unpack {
+        
+        unpack_scripts();
+    }
     
     return output;
 }
